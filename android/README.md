@@ -50,8 +50,9 @@ zig.path=/opt/homebrew/bin/zig
 ```
 
 Both APKs build `libappine.so` for `arm64-v8a`. Debug uses Cargo's `release` profile to keep
-the interpreter fast, appends `.debug` to the application ID (`io.github.mthli.appine.debug`),
-and uses a lemon yellow launcher icon outline (`#F5DF4D`) to distinguish it from release.
+the interpreter fast, appends `.test` to the application ID (`io.github.mthli.appine.test`, so a
+fork build installs beside the official app and the upstream debug build), and uses a lemon yellow
+launcher icon outline (`#F5DF4D`) to distinguish it from release.
 Release uses `android-release` for cross-crate LTO and a smaller library.
 
 The release APK uses R8 and resource shrinking and is signed with the local debug key.

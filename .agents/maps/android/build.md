@@ -5,7 +5,7 @@
 >
 > Verified: 2026-11-15 (split out of the android/native full mapping of 2026-11-10; the boundary was checked against the source at the split)
 >
-> Maintained: 2026-11-27 (targeted verification only since the full mapping; latest change: the launcher's DayNight terminal theme and its `uiMode` recreation)
+> Maintained: 2026-11-27 (targeted verification only since the full mapping; latest change: the launcher's DayNight terminal theme and its `uiMode` recreation; the debug `.test` application ID installs beside the official app)
 
 ## Responsibilities
 
@@ -43,8 +43,9 @@ fetch/provisioning `android/setup`. CI orchestration remains `harness`.
   build -p appine-android --profile <profile>`, with `CARGO_TARGET_DIR=target/android` and both
   `ANDROID_NDK_HOME` and `ANDROID_NDK_ROOT` set to AGP's NDK, using `~/.cargo/bin/cargo` when it is
   executable; it is never up to date. Debug variants add the `test-hooks` and `borrow-check`
-  features, use Cargo's `release` profile, append `.debug` to the application ID
-  (`io.github.mthli.appine.debug`) while keeping `namespace` at `io.github.mthli.appine`, and
+  features, use Cargo's `release` profile, append `.test` to the application ID
+  (`io.github.mthli.appine.test`, which installs beside the official app and the upstream debug
+  build) while keeping `namespace` at `io.github.mthli.appine`, and
   override `ic_foreground_stroke_color` to `#F5DF4D` to distinguish the two launcher icons
   (manifest provider authorities use `${applicationId}`). The release APK selects the workspace's
   `android-release` profile, which inherits `release` and enables cross-crate LTO.

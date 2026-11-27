@@ -52,8 +52,9 @@ android {
 
     buildTypes {
         debug {
-            // Separate package ID so debug and release can be installed side by side
-            applicationIdSuffix = ".debug"
+            // A test package ID, so a fork build installs beside the official app and the
+            // upstream debug build instead of replacing either
+            applicationIdSuffix = ".test"
         }
         release {
             isMinifyEnabled = true
