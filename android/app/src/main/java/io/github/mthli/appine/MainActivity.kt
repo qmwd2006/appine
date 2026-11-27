@@ -60,6 +60,7 @@ class MainActivity : FragmentActivity(), TerminalService.Listener, Privacy.Liste
     private val requestNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         updatePermissionPrompts()
     }
+    private val requestLocalNetwork = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     private var service: TerminalService? = null
     private var current: VtSession? = null
@@ -177,6 +178,7 @@ class MainActivity : FragmentActivity(), TerminalService.Listener, Privacy.Liste
 
     override fun onResume() {
         super.onResume()
+        LocalNetworkPermission.request(this, requestLocalNetwork)
         updatePermissionPrompts()
         // Lifecycle reaches RESUMED after onResume returns, even if the window already has focus.
         layout.root.post { deliverClipboardRead() }
@@ -219,6 +221,7 @@ class MainActivity : FragmentActivity(), TerminalService.Listener, Privacy.Liste
         updateImport()
         onNotice()
         deliverClipboardRead()
+        LocalNetworkPermission.request(this, requestLocalNetwork)
     }
 
     // ---- Permission prompts ----
