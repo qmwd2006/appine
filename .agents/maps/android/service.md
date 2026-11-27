@@ -5,7 +5,7 @@
 >
 > Verified: 2026-11-26 (full refresh: 17 adversarial claims checked independently — 14 confirmed and 3 partial corrected, plus 5 confirmed bugs/debt items recorded below)
 >
-> Maintained: 2026-11-27 (targeted verification only since the full mapping; latest change: `createSession` and `onConfigurationChanged` give every session the system's light or dark theme)
+> Maintained: 2026-11-27 (targeted verification only since the full mapping; latest change: `setTerminalTheme` records the Settings choice and re-themes every session)
 
 ## Responsibilities
 
@@ -131,7 +131,7 @@ Exit all is always available. Unless exiting, one action offers ALWAYS from SLEE
 
 ### Sessions and guest requests
 
-`createSession` pairs a `ConsolePty` (machine, login, cwd and tracker) with a `VtSession` (next ID and `sessionEvents`) and applies cursor defaults and the system's light or dark theme. The first view size starts the shell. Opening, closing or finishing a shell refreshes the count and debounces a save. Title changes only notify listeners. `removeSession` releases the tab, removes its unshown/trim state, clears `current` if necessary and cancels its notification.
+`createSession` pairs a `ConsolePty` (machine, login, cwd and tracker) with a `VtSession` (next ID and `sessionEvents`) and applies cursor defaults and the terminal theme (the Settings choice, else the system's light or dark mode). The first view size starts the shell. Opening, closing or finishing a shell refreshes the count and debounces a save. Title changes only notify listeners. `removeSession` releases the tab, removes its unshown/trim state, clears `current` if necessary and cancels its notification.
 
 `inFront(session)` requires identity with `current`, a registered `MainActivity` and `!Privacy.locked(this)`. With privacy enabled, an app still locked, an unavailable device or the absence of a resumed protected page closes that gate. Assigning `current` cancels the selected tab's notification and bell/status bookkeeping, and marks done/error records seen when in front.
 

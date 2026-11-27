@@ -4,6 +4,8 @@
 > See `.agents/decisions/android/settings.md` for the paired decision history (not yet created; decisions from before the split are D10–D12, D21–D23, D25, D26, D28, D31–D33, D35, D36, D38, D41, and the Settings halves of D1, D3, D9, D14 and D15 in `.agents/decisions/android/setup.md`).
 >
 > Verified: 2026-11-21 (split out of the android/setup full mapping of 2026-11-15; the boundary was checked against the source at the split)
+>
+> Maintained: 2026-11-27 (targeted verification only since the full mapping; latest change: the Terminal group gains the theme choice, follow system, dark or light)
 
 ## Responsibilities
 
@@ -35,14 +37,15 @@ app-wide authentication and window protection (`android/privacy`).
   `android/licenses` (`android/terminal`'s `page.xml`).
 - `SettingsFragment` — a `PreferenceFragmentCompat` and `TerminalService.Listener`.
   `PreferenceCategory` groups standard `Preference` actions, `SwitchPreferenceCompat` toggles
-  (a `MaterialSwitch` widget) and `ListPreference` choices (login account, screen-off running and
-  cursor shape). Groups: System (distro, login account, reset), Android (conditional notification
-  and battery usage actions, running policy, privacy mode, file access), Terminal (CJK characters
-  filling two cells, the cursor's shape, whether it blinks, tab-list button visibility, the volume
-  keys switching tabs), Debugging (execution mode, Vulkan GPU toggle and diagnostic export, in all
-  builds) and About (Telegram, project website, privacy policy, licenses, version).
+  (a `MaterialSwitch` widget) and `ListPreference` choices (login account, screen-off running,
+  terminal theme and cursor shape). Groups: System (distro, login account, reset), Android
+  (conditional notification and battery usage actions, running policy, privacy mode, file access),
+  Terminal (theme: follow system, dark or light; CJK characters filling two cells, the cursor's
+  shape, whether it blinks, tab-list button visibility, the volume keys switching tabs), Debugging
+  (execution mode, Vulkan GPU toggle and diagnostic export, in all builds) and About (Telegram,
+  project website, privacy policy, licenses, version).
 - `ChoiceDialog` — nested `ListPreferenceDialogFragmentCompat` using `MaterialAlertDialogBuilder`
-  for login, running policy and cursor choices.
+  for login, running policy, terminal theme and cursor choices.
 - `PendingLogSave` — fragment-scoped `ViewModel` staging a single-use authorized diagnostic ZIP
   across configuration recreation while the SAF `CreateDocument` picker is open.
 
@@ -113,11 +116,12 @@ app-wide authentication and window protection (`android/privacy`).
     device" when enabled on a running kernel whose host probe registered no renderer;
   - screen-off running (Allow sleep, Run while busy or Always run, with the selected policy's
     description; BUSY explains its 30 s idle grace and network/scheduled-work limitation), file
-    access (outside privacy mode), CJK fill, cursor shape (Block, Bar or Underline, the summary
-    naming the current one), cursor blink, the volume keys switching tabs and showing the tab-list
-    button (all three on by default): usable at any time; the service gives every tab the new
-    cursor values at once (`android/service`), and the terminal reads the CJK, volume-key and
-    tab-list visibility values itself (`android/terminal`).
+    access (outside privacy mode), terminal theme (Follow system, Dark or Light, the summary naming
+    the current one), CJK fill, cursor shape (Block, Bar or Underline, the summary naming the current
+    one), cursor blink, the volume keys switching tabs and showing the tab-list button (all three on
+    by default): usable at any time; the service gives every tab the new theme and cursor values at
+    once (`android/service`), and the terminal reads the CJK, volume-key and tab-list visibility
+    values itself (`android/terminal`).
 - Service-dependent preferences are disabled before binding, on disconnect and on stopping;
   notification authorization, battery usage, diagnostic export, Telegram, project website, privacy
   policy, licenses and version remain usable. All preferences have stable resource-name keys and
@@ -125,8 +129,8 @@ app-wide authentication and window protection (`android/privacy`).
   never writing a second preference store (privacy, notification authorization and battery usage
   use shared controllers). AndroidX manages row binding, disabled states and accessibility;
   `SwitchPreferenceCompat` binds the Material widget through `switchWidget`.
-- Login, running policy and cursor choices use `ChoiceDialog`: AndroidX keeps the entries,
-  selection and dialog state, and Cancel, Back or an outside tap commits nothing. Distribution,
+- Login, running policy, terminal theme and cursor choices use `ChoiceDialog`: AndroidX keeps the
+  entries, selection and dialog state, and Cancel, Back or an outside tap commits nothing. Distribution,
   reset, tier and notices keep their explicit Material dialogs and confirmation flows. File access
   also asks on every enable, warning about reading or copying sensitive home/system files; only
   Enable saves true, while Cancel, Back, outside tap or recreation leaves it off. Disabling acts

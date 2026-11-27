@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.content.res.Configuration
@@ -94,6 +95,9 @@ class MainActivity : FragmentActivity(), TerminalService.Listener, Privacy.Liste
             window.setFlags(if (value) FLAG_KEEP_SCREEN_ON else 0, FLAG_KEEP_SCREEN_ON)
         }
 
+    /** The terminal theme this activity was built with, to recreate after a Settings change. */
+    private var appliedTheme: String? = null
+
     private val closeSearchOnBack = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() { closeSearch() }
     }
@@ -125,9 +129,24 @@ class MainActivity : FragmentActivity(), TerminalService.Listener, Privacy.Liste
         }
     }
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        // A forced terminal theme overrides the system mode before resources are read; Settings
+        // and the license pages keep following the system
+        val night = when (Settings.terminalTheme(newBase)) {
+            Settings.THEME_DARK -> Configuration.UI_MODE_NIGHT_YES
+            Settings.THEME_LIGHT -> Configuration.UI_MODE_NIGHT_NO
+            else -> return
+        }
+        applyOverrideConfiguration(Configuration(newBase.resources.configuration).apply {
+            uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night
+        })
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         DynamicColors.applyToActivityIfAvailable(this)
         super.onCreate(savedInstanceState)
+        appliedTheme = Settings.terminalTheme(this)
         // The system bars sit behind the terminal's background (the theme's); their icons follow
         // the system mode, as the terminal and its chrome do
         val light = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
@@ -179,6 +198,12 @@ class MainActivity : FragmentActivity(), TerminalService.Listener, Privacy.Liste
 
     override fun onResume() {
         super.onResume()
+        val theme = Settings.terminalTheme(this)
+        if (appliedTheme != null && appliedTheme != theme) {
+            appliedTheme = theme
+            recreate()
+            return
+        }
         LocalNetworkPermission.request(this, requestLocalNetwork)
         updatePermissionPrompts()
         // Lifecycle reaches RESUMED after onResume returns, even if the window already has focus.

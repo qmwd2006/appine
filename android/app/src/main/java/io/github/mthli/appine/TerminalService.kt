@@ -1035,9 +1035,9 @@ class TerminalService : Service() {
         sessions.forEach { it.setTheme(light) }
     }
 
-    /** Whether the system is in light mode, which the terminal follows ([VtSession.setTheme]). */
+    /** Whether the terminal is light: the Settings choice, else the system's mode. */
     private fun lightTheme(config: Configuration = resources.configuration): Boolean =
-        (config.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_NO
+        Settings.terminalLight(this, config)
 
     fun addListener(l: Listener) {
         if (l !in listeners) listeners.add(l)
@@ -1326,6 +1326,16 @@ class TerminalService : Service() {
     }
 
     val fillWide: Boolean get() = Settings.fillWide(this)
+
+    val terminalTheme: String get() = Settings.terminalTheme(this)
+
+    /** The terminal theme was changed in Settings: record it and give every tab the new mode. */
+    fun setTerminalTheme(value: String) {
+        Settings.setTerminalTheme(this, value)
+        val light = Settings.terminalLight(this)
+        sessions.forEach { it.setTheme(light) }
+        settingsChanged()
+    }
 
     fun setFillWide(on: Boolean) {
         Settings.setFillWide(this, on)
