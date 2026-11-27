@@ -5,7 +5,7 @@
 >
 > Verified: 2026-11-14 (split out of android/vtview, inherited from the android/terminal full mapping of 2026-11-11; the boundary was checked against the source at the split)
 >
-> Maintained: 2026-11-27 (targeted verification only since the full mapping; latest change: mode 2026 holds freeze `AppineVtRender.state` in place instead of capturing `held_state` or rebuilding, with `skip_rows` on dimension mismatch)
+> Maintained: 2026-11-27 (targeted verification only since the full mapping; latest change: frame fallback uses the snapshot's theme colours, and the light palette and colour scheme reply are now used)
 
 ## Responsibilities
 
@@ -69,7 +69,8 @@ it does not transfer those lifecycle methods here.
   at most 4 ms and marks its viewport matches unless skipping rows; and snapshots terminal-owned
   header metadata into `FrameSnap`). After releasing `Tab.term`, `appine_vt_frame_end` runs under
   `Tab.render` alone: when `skip_rows` is set it emits `DIRTY_FALSE` with zero placements, overscan
-  and rows (preserving `render->state`'s colours if initialized, else white on black) without
+  and rows (preserving `render->state`'s colours if initialized, else the frame snapshot's theme
+  foreground and background) without
   running `end_update` or `clean`; otherwise it calls `ghostty_render_state_end_update` to finish
   deferred style denormalization, writes the 64-byte header, image placements (56 bytes each) and
   dirty/mark-changed rows (all rows when full or placements changed while some were or are shown)
@@ -278,9 +279,9 @@ it does not transfer those lifecycle methods here.
   shape setter nor per-screen default ownership. Reapplying defaults on exit could overwrite
   a primary shape chosen by a program.
 
-- **libghostty-vt's drawing features left unused**: the default palette option (the colour scheme
-  reply is fixed to dark); overscan above the viewport; the colour utilities (`palette_generate`,
-  contrast and luminance), of use only with themes.
+- **libghostty-vt's drawing features left unused**: overscan above the viewport; contrast and
+  luminance utilities. The default palette option and `palette_generate` are used for the light
+  theme, and the colour scheme reply follows the theme.
 
 ## Open questions
 

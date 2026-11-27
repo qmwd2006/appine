@@ -5,7 +5,7 @@
 >
 > Verified: 2026-11-15 (split out of the android/native full mapping of 2026-11-10; the boundary was checked against the source at the split)
 >
-> Maintained: 2026-11-25 (targeted verification only since the full mapping; latest change: `scripts/release-sources` resolves Alpine aports across `main/` and `community/` and documents workspace vendoring accurately)
+> Maintained: 2026-11-27 (targeted verification only since the full mapping; latest change: the launcher's DayNight terminal theme and its `uiMode` recreation)
 
 ## Responsibilities
 
@@ -150,8 +150,9 @@ fetch/provisioning `android/setup`. CI orchestration remains `harness`.
   dependency is required. Retained diagnostic files use the app's no-backup directory.
 - Launcher, settings, licenses list and license reader activities (the application theme
   `Theme.Appine`, Material 3; the
-  launcher overrides it with `Theme.Appine.Terminal`; settings and licenses leave `uiMode` out of
-  their configuration changes; the non-exported reader handles no configuration changes itself),
+  launcher overrides it with the DayNight `Theme.Appine.Terminal`; settings, licenses and the
+  launcher leave `uiMode` out of their configuration changes, so a light/dark change recreates
+  them; the non-exported reader handles no configuration changes itself),
   the `specialUse` foreground service with its subtype property, the
   documents provider, backup turned off (`allowBackup`, `fullBackupContent`, data extraction
   rules), normal permissions plus `POST_NOTIFICATIONS`, which `MainActivity` and Settings can request at run time,

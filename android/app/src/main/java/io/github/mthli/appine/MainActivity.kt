@@ -5,7 +5,6 @@ import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ComponentName
-import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.content.res.Configuration
@@ -44,9 +43,10 @@ import io.github.mthli.appine.MainActivity.Companion.PREF_FONT_SIZE
  * ([SearchBarView]) takes the tab bar's place. [TerminalLayout] builds the views and handles
  * insets and the IME animation; [TerminalLinks] opens links from the terminal.
  *
- * Its dialogs and menus are Material 3 (`Theme.Appine.Terminal`, always dark); the tab bar and the
- * extra keys are black like the terminal, with labels in the theme's colours. The activity itself
- * uses FragmentActivity for AndroidX authentication, retaining framework view inflation.
+ * Its dialogs and menus are Material 3 (`Theme.Appine.Terminal`); the tab bar, extra keys, search
+ * bar and tab list use the terminal's background, light or dark with the system, and the theme's
+ * colours for their labels. The activity itself uses FragmentActivity for AndroidX authentication,
+ * retaining framework view inflation.
  */
 class MainActivity : FragmentActivity(), TerminalService.Listener, Privacy.Listener {
 
@@ -125,16 +125,17 @@ class MainActivity : FragmentActivity(), TerminalService.Listener, Privacy.Liste
         }
     }
 
-    override fun attachBaseContext(newBase: Context) {
-        super.attachBaseContext(newBase)
-        // System selection menus use night-qualified colours as well as the theme's dark palette.
-        // Override only night mode, before the window or dynamic colours access resources.
-        applyOverrideConfiguration(Configuration().apply { uiMode = Configuration.UI_MODE_NIGHT_YES })
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         DynamicColors.applyToActivityIfAvailable(this)
         super.onCreate(savedInstanceState)
+        // The system bars sit behind the terminal's background (the theme's); their icons follow
+        // the system mode, as the terminal and its chrome do
+        val light = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_NO
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = light
+            isAppearanceLightNavigationBars = light
+        }
         onBackPressedDispatcher.addCallback(this, closeSearchOnBack)
         onBackPressedDispatcher.addCallback(this, closeTabListOnBack)
         NotificationPermission.initialize(this)

@@ -1031,7 +1031,13 @@ class TerminalService : Service() {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         if (notifications.createChannels()) updateNotification()
+        val light = lightTheme(newConfig)
+        sessions.forEach { it.setTheme(light) }
     }
+
+    /** Whether the system is in light mode, which the terminal follows ([VtSession.setTheme]). */
+    private fun lightTheme(config: Configuration = resources.configuration): Boolean =
+        (config.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_NO
 
     fun addListener(l: Listener) {
         if (l !in listeners) listeners.add(l)
@@ -1074,6 +1080,7 @@ class TerminalService : Service() {
         val pty = ConsolePty(machine, ConsolePty.script(this), account, cwd, consoleTracker)
         val session = VtSession(nextSessionId++, pty, machine, sessionEvents)
         session.setCursor(cursorStyle, cursorBlink)
+        session.setTheme(lightTheme())
         sessions.add(session)
         sessionsChanged()
         return session

@@ -5,7 +5,7 @@
 >
 > Verified: 2026-11-26 (full refresh: 17 adversarial claims checked independently — 14 confirmed and 3 partial corrected, plus 5 confirmed bugs/debt items recorded below)
 >
-> Maintained: 2026-11-27 (targeted verification only since the full mapping; latest change: `saveTabs` takes transcripts on the worker thread and `onTrimMemory` enqueues `saveTabs` before `trimMemory`)
+> Maintained: 2026-11-27 (targeted verification only since the full mapping; latest change: `createSession` and `onConfigurationChanged` give every session the system's light or dark theme)
 
 ## Responsibilities
 
@@ -33,7 +33,7 @@ Main owns the session list and lifecycle flags. `starting` covers import/private
 
 ### Android and UI
 
-- The manifest declares a non-exported `specialUse` service. `onCreate` enters the foreground. `onBind` returns the local binder. `onStartCommand` handles `EXIT_ALL`, `CANCEL_SWITCH`, `TOGGLE_KEEP_AWAKE` and legacy report-copy intents, and returns `START_NOT_STICKY`. Android also calls `onConfigurationChanged`, `onTrimMemory` and `onDestroy`.
+- The manifest declares a non-exported `specialUse` service. `onCreate` enters the foreground. `onBind` returns the local binder. `onStartCommand` handles `EXIT_ALL`, `CANCEL_SWITCH`, `TOGGLE_KEEP_AWAKE` and legacy report-copy intents, and returns `START_NOT_STICKY`. Android also calls `onConfigurationChanged` (re-language the channels and re-theme every session), `onTrimMemory` and `onDestroy`.
 - `MainActivity` and `SettingsFragment` start and bind, call `addListener` on connection and `removeListener` on stop. Listeners receive `onProgress`, `onMachineReady(error)`, `onSessionsChanged`, `onTabStatus`, `onSettingsChanged`, `onNotice`, `onRestarting`, `onExitAll` and the program callbacks below. `takeNotice()` consumes the single pending message.
 - The activity opens and closes tabs with `createSession(account = login, cwd = null)` (passing `current?.cwd()` for new tabs) and `removeSession`, assigns `current`, and reads `sessions` and restore `focus`. Clients can inspect `machine`, `gpuAvailable`, `startError`, `progress` and `switching`, invoke `exitAll`, call `switchTo` when `canSwitch`, or cancel an active download with `cancelSwitch`.
 
@@ -131,7 +131,7 @@ Exit all is always available. Unless exiting, one action offers ALWAYS from SLEE
 
 ### Sessions and guest requests
 
-`createSession` pairs a `ConsolePty` (machine, login, cwd and tracker) with a `VtSession` (next ID and `sessionEvents`) and applies cursor defaults. The first view size starts the shell. Opening, closing or finishing a shell refreshes the count and debounces a save. Title changes only notify listeners. `removeSession` releases the tab, removes its unshown/trim state, clears `current` if necessary and cancels its notification.
+`createSession` pairs a `ConsolePty` (machine, login, cwd and tracker) with a `VtSession` (next ID and `sessionEvents`) and applies cursor defaults and the system's light or dark theme. The first view size starts the shell. Opening, closing or finishing a shell refreshes the count and debounces a save. Title changes only notify listeners. `removeSession` releases the tab, removes its unshown/trim state, clears `current` if necessary and cancels its notification.
 
 `inFront(session)` requires identity with `current`, a registered `MainActivity` and `!Privacy.locked(this)`. With privacy enabled, an app still locked, an unavailable device or the absence of a resumed protected page closes that gate. Assigning `current` cancels the selected tab's notification and bell/status bookkeeping, and marks done/error records seen when in front.
 
