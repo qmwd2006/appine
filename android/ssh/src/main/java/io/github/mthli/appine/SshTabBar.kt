@@ -59,7 +59,7 @@ internal class SshTabBar(context: Context, private val target: Target) : LinearL
         setBackgroundColor(context.getColor(R.color.terminal_background))
         minimumHeight = dp(BAR_DP)
         addView(button("⧉", R.string.ssh_demo_tabs) { target.listTabs() })
-        addView(scroll, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+        addView(scroll, LinearLayout.LayoutParams(0, dp(BAR_DP), 1f))
         addView(button("×", R.string.ssh_demo_close_tab) { target.closeCurrent() })
         addView(button("+", R.string.ssh_demo_new_tab) { target.newTab() })
         addView(button("⋮", R.string.ssh_demo_more) { target.menu(it) })
@@ -138,15 +138,19 @@ internal class SshTabBar(context: Context, private val target: Target) : LinearL
                 val view = views[entry.id] ?: return@forEach
                 if (entry.id in added) return@forEach
                 val old = oldLefts[entry.id] ?: return@forEach
-                view.animate().cancel()
+                val anim = view.animate()
+                anim.cancel()
+                val entering = view.alpha < 1f || view.scaleX < 1f || view.scaleY < 1f
+                if (entering) anim.alpha(1f).scaleX(1f).scaleY(1f)
                 val shift = old - view.left
                 if (shift == 0) {
                     view.translationX = 0f
                 } else {
                     view.translationX = shift.toFloat()
-                    view.animate()
-                        .translationX(0f)
-                        .setDuration(SLIDE_MS)
+                    anim.translationX(0f)
+                }
+                if (entering || shift != 0) {
+                    anim.setDuration(if (entering) ENTER_MS else SLIDE_MS)
                         .setInterpolator(STANDARD)
                         .start()
                 }

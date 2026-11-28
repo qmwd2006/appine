@@ -128,7 +128,6 @@ class SshTerminalActivity : AppCompatActivity() {
         if (!tabs.contains(tab) || tab.chain != null) return
         tab.state = getString(R.string.ssh_demo_connecting)
         if (current === tab) status.text = tab.state
-        renderTabs()
         val opened = SshChain(this, tab.host)
         tab.chain = opened
         thread(isDaemon = true, name = "ssh-demo-connect") {
