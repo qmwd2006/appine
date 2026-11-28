@@ -5,6 +5,9 @@ import io.github.mthli.appine.ssh.R
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.os.SystemClock
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
@@ -16,6 +19,8 @@ import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import kotlin.math.PI
+import kotlin.math.sin
 
 /**
  * The demo's tab bar: a scrolling row of numbered tabs, a fixed list button before it, and close,
@@ -41,13 +46,29 @@ internal class SshTabBar(context: Context, private val target: Target) : LinearL
     private data class Render(val entries: List<Entry>, val current: Long?)
 
     private val indicatorPaint = ExtraKeysView.indicatorPaint(terminalControlColor(true))
+    private val pulsePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = terminalControlColor(true) }
+    private val pulseBounds = RectF()
+    private val density = resources.displayMetrics.density
     private var currentTab: TabNumber? = null
+    private var currentId: Long? = null
+    private var outputTab: Long? = null
+    private var outputStart = 0L
+    private var outputUntil = 0L
     private val row = object : LinearLayout(context) {
         override fun dispatchDraw(canvas: Canvas) {
             super.dispatchDraw(canvas)
             currentTab?.let { ExtraKeysView.drawIndicator(canvas, this, it, indicatorPaint) }
+            val now = SystemClock.uptimeMillis()
+            if (outputTab != null && outputTab == currentId && now < outputUntil) {
+                drawOutputPulse(canvas, now)
+                postInvalidateOnAnimation()
+            }
         }
     }.apply { orientation = HORIZONTAL }
+    private val clearOutput = Runnable {
+        outputTab = null
+        row.invalidate()
+    }
 
     private val scroll = HorizontalScrollView(context).apply {
         isHorizontalScrollBarEnabled = false
@@ -127,6 +148,7 @@ internal class SshTabBar(context: Context, private val target: Target) : LinearL
         }
         row.removeAllViews()
         entries.forEach { row.addView(views.getValue(it.id)) }
+        currentId = current
         currentTab = current?.let { views[it] }
         row.invalidate()
         for (id in added) {
@@ -196,6 +218,28 @@ internal class SshTabBar(context: Context, private val target: Target) : LinearL
         }
     }
 
+    private fun drawOutputPulse(canvas: Canvas, now: Long) {
+        val tab = currentTab ?: return
+        if (!ExtraKeysView.indicatorBounds(row, tab, 0f, pulseBounds)) return
+        val phase = ((now - outputStart) % OUTPUT_PERIOD_MS).toFloat() / OUTPUT_PERIOD_MS.toFloat()
+        val radius = OUTPUT_DOT_DP * density
+        val travel = (pulseBounds.width() / 2f - radius).coerceAtLeast(0f)
+        val x = pulseBounds.centerX() + (sin(phase.toDouble() * 2.0 * PI).toFloat() * travel)
+        canvas.drawCircle(x, pulseBounds.centerY(), radius, pulsePaint)
+    }
+
+    /** Marks output from [id]; only the current tab's underline animates. */
+    fun output(id: Long) {
+        if (id != currentId) return
+        val now = SystemClock.uptimeMillis()
+        if (now >= outputUntil) outputStart = now
+        outputTab = id
+        outputUntil = now + OUTPUT_HOLD_MS
+        row.removeCallbacks(clearOutput)
+        row.postDelayed(clearOutput, OUTPUT_HOLD_MS + 32)
+        row.postInvalidateOnAnimation()
+    }
+
     /** Brings [id] into the middle of the visible row when it is off screen. */
     private fun reveal(id: Long?) {
         val view = id?.let(views::get) ?: return
@@ -231,6 +275,9 @@ internal class SshTabBar(context: Context, private val target: Target) : LinearL
         const val ENTER_MS = 180L
         const val LEAVE_SCALE = 0.6f
         const val ENTER_SCALE = 0.8f
+        const val OUTPUT_HOLD_MS = 900L
+        const val OUTPUT_PERIOD_MS = 700L
+        const val OUTPUT_DOT_DP = 1.5f
 
         val STANDARD = PathInterpolator(0.2f, 0f, 0f, 1f)
         val ACCELERATE = PathInterpolator(0.3f, 0f, 1f, 1f)

@@ -1,5 +1,6 @@
 package io.github.mthli.appine
 
+import android.os.SystemClock
 import net.schmizz.sshj.connection.channel.direct.Session
 import java.io.IOException
 import java.util.concurrent.Executors
@@ -28,6 +29,7 @@ internal class SshSession(
     private val ended = AtomicBoolean()
     private val closed = AtomicBoolean()
     private var lastTitle: String? = null
+    private var lastOutputNotice = 0L
 
     override fun write(data: ByteArray) {
         if (!running) return
@@ -58,8 +60,8 @@ internal class SshSession(
         }
     }
 
-    /** Reads the channel from now on; [onTitle] and [onEnd] run on this thread, post to the UI. */
-    fun startPump(onTitle: (String) -> Unit, onEnd: () -> Unit) {
+    /** Reads the channel from now on; [onTitle], [onEnd] and [onOutput] run on this thread. */
+    fun startPump(onTitle: (String) -> Unit, onEnd: () -> Unit, onOutput: () -> Unit = {}) {
         thread(isDaemon = true, name = "ssh-demo-pump") {
             try {
                 val buffer = ByteArray(64 * 1024)
@@ -73,6 +75,11 @@ internal class SshSession(
                             output.write(replies)
                             output.flush()
                         }
+                    }
+                    val now = SystemClock.uptimeMillis()
+                    if (now - lastOutputNotice >= OUTPUT_NOTICE_MS) {
+                        lastOutputNotice = now
+                        onOutput()
                     }
                     view?.postInvalidateOnAnimation()
                     val title = VtNative.title(tab)
@@ -97,5 +104,9 @@ internal class SshSession(
         runCatching { shell.close() }
         chain.close()
         VtNative.destroy(tab)
+    }
+
+    private companion object {
+        const val OUTPUT_NOTICE_MS = 80L
     }
 }

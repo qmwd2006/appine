@@ -9,7 +9,8 @@ instead of Appine's guest kernel. It is a demo, not a product.
 - Host profiles, Keystore-encrypted credentials, TOFU host keys
 - Multiple SSH tabs in one activity; Appine-style 32 dp numbered tab bar with tab list, close,
   new-tab, host (@) and overflow actions; selected tab uses the app's short underline indicator,
-  with close/fade and slide animations, rolling numbers and auto-reveal
+  with close/fade and slide animations, rolling numbers and auto-reveal; terminal output makes a
+  small dot travel along the current tab's underline for ~0.9 s after the last read
 - A Termux-style extra keys row (Esc/Tab/Ctrl/Alt/Shift, arrows, Home/End, symbols and function pages)
 - Multi-hop: a host's `Jump hosts` are saved host names, in order; each hop uses its own credentials
 - Port forwards: per host, one rule per line

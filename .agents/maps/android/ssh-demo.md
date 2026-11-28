@@ -47,8 +47,9 @@ Shared terminal internals remain with `android/terminal`, `android/vtview`, `and
 | `SshDemoActivity` | List + add/edit form; validates required fields, ports, forward syntax, jump existence, duplicate names and jump cycles; stores/clears secrets; can forget a host key. |
 | `SshTerminalActivity` | Builds the tab bar, `VtView`, status and `ExtraKeysView`; owns a list of `Tab`s, connects each `SshChain` off the main thread, creates each standalone native tab, starts each `SshSession`/forwards, switches the attached session, and tears all tabs down in `onDestroy`. |
 | `Tab` (inner) | One host in the activity: its chain, `SshSession`, tab title and connection status. |
-| `SshTabBar` | Tab row matching the app's 32 dp metrics and underline indicator: `⧉` list, tab selection, `×` close, `+` new host, `@` hosts, `⋮` reconnect/hosts/close. Closed tabs shrink/fade, remaining tabs slide, numbers roll, new tabs fade in, and the current tab is revealed. |
+| `SshTabBar` | Tab row matching the app's 32 dp metrics and underline indicator: `⧉` list, tab selection, `×` close, `+` new host, `@` hosts, `⋮` reconnect/hosts/close. Closed tabs shrink/fade, remaining tabs slide, numbers roll, new tabs fade in, and the current tab is revealed. A small dot travels along the current underline for ~0.9 s after terminal output. |
 | `TabNumber` | Copied rolling-number `TextView`; a changed index rolls digits in/out with blur and directional motion. |
+| `SshSession` | Implements `TerminalSession`; drains `Session.Shell` input on a pump thread, feeds `VtNative`, writes replies, coalesces input/resize writes on a single writer thread, and notices output at most every 80 ms for the tab activity dot. |
 | `ExtraKeysView` | Copied Termux-style key grid; its `Target` sends key/text to the active `VtView` and notices through a toast. |
 
 ## Public entry points

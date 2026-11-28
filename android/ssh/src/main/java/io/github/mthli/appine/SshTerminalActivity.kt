@@ -183,6 +183,11 @@ class SshTerminalActivity : AppCompatActivity() {
                     renderTabs()
                 }
             },
+            onOutput = {
+                runOnUiThread {
+                    if (tabs.contains(tab)) tabBar.output(tab.id)
+                }
+            },
         )
         opened.newHostKeys.forEach {
             Toast.makeText(this, getString(R.string.ssh_demo_host_key_first, it), Toast.LENGTH_LONG).show()
