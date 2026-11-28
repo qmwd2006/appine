@@ -7,8 +7,9 @@ instead of Appine's guest kernel. It is a demo, not a product.
 - applicationId: `io.github.mthli.appine.ssh` (installs beside Appine)
 - Backend: [sshj](https://github.com/hierynomus/sshj) 0.38.0, password or private-key auth
 - Host profiles, Keystore-encrypted credentials, TOFU host keys
-- Multiple SSH tabs in one activity; numbered tab bar with tab list, close, new-tab, overflow,
-  close/fade and slide animations, rolling numbers, and auto-reveal of the current tab
+- Multiple SSH tabs in one activity; Appine-style 32 dp numbered tab bar with tab list, close,
+  new-tab, host (@) and overflow actions; selected tab uses the app's short underline indicator,
+  with close/fade and slide animations, rolling numbers and auto-reveal
 - A Termux-style extra keys row (Esc/Tab/Ctrl/Alt/Shift, arrows, Home/End, symbols and function pages)
 - Multi-hop: a host's `Jump hosts` are saved host names, in order; each hop uses its own credentials
 - Port forwards: per host, one rule per line
@@ -52,8 +53,9 @@ a product would extract a terminal-only library and drop them.
   before connecting so sshj's curve25519-sha256 works. This affects all JCA users in the demo
   process.
 - The terminal UI, extra keys and tab bar are copies/adaptations from `android/app`; the tab bar
-  drops the import/browser actions and uses simplified close/slide/roll animations, so changes
-  must be mirrored until a shared `terminal` library is extracted.
+  uses the app's 32 dp metrics and underline indicator, but its `@` opens the host manager instead
+  of file import, and it keeps simplified close/slide/roll animations. Changes must be mirrored
+  until a shared `terminal` library is extracted.
 
 ## License
 

@@ -4,7 +4,7 @@ import io.github.mthli.appine.ssh.R
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.graphics.Color
+import android.graphics.Canvas
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
@@ -16,7 +16,6 @@ import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.core.graphics.ColorUtils
 
 /**
  * The demo's tab bar: a scrolling row of numbered tabs, a fixed list button before it, and close,
@@ -35,12 +34,20 @@ internal class SshTabBar(context: Context, private val target: Target) : LinearL
         fun select(id: Long)
         fun closeCurrent()
         fun newTab()
+        fun hosts()
         fun menu(anchor: View)
     }
 
     private data class Render(val entries: List<Entry>, val current: Long?)
 
-    private val row = LinearLayout(context).apply { orientation = HORIZONTAL }
+    private val indicatorPaint = ExtraKeysView.indicatorPaint(terminalControlColor(true))
+    private var currentTab: TabNumber? = null
+    private val row = object : LinearLayout(context) {
+        override fun dispatchDraw(canvas: Canvas) {
+            super.dispatchDraw(canvas)
+            currentTab?.let { ExtraKeysView.drawIndicator(canvas, this, it, indicatorPaint) }
+        }
+    }.apply { orientation = HORIZONTAL }
 
     private val scroll = HorizontalScrollView(context).apply {
         isHorizontalScrollBarEnabled = false
@@ -62,6 +69,7 @@ internal class SshTabBar(context: Context, private val target: Target) : LinearL
         addView(scroll, LinearLayout.LayoutParams(0, dp(BAR_DP), 1f))
         addView(button("×", R.string.ssh_demo_close_tab) { target.closeCurrent() })
         addView(button("+", R.string.ssh_demo_new_tab) { target.newTab() })
+        addView(button("@", R.string.ssh_demo_hosts) { target.hosts() })
         addView(button("⋮", R.string.ssh_demo_more) { target.menu(it) })
     }
 
@@ -119,6 +127,8 @@ internal class SshTabBar(context: Context, private val target: Target) : LinearL
         }
         row.removeAllViews()
         entries.forEach { row.addView(views.getValue(it.id)) }
+        currentTab = current?.let { views[it] }
+        row.invalidate()
         for (id in added) {
             views[id]?.apply {
                 alpha = 0f
@@ -166,7 +176,6 @@ internal class SshTabBar(context: Context, private val target: Target) : LinearL
         foreground = touchFeedback()
         contentDescription = title
         setTextColor(terminalControlColor(selected))
-        setBackgroundColor(tabBackground(selected))
         layoutParams = LinearLayout.LayoutParams(dp(TAB_DP), dp(BAR_DP))
         setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -181,15 +190,11 @@ internal class SshTabBar(context: Context, private val target: Target) : LinearL
     private fun update(view: TabNumber, index: Int, title: String, selected: Boolean) {
         view.contentDescription = title
         view.setTextColor(terminalControlColor(selected))
-        view.setBackgroundColor(tabBackground(selected))
         val number = context.getString(R.string.ssh_demo_tab_number, index + 1)
         if (view.text.toString() != number && !view.rolling) {
             view.roll(number) {}
         }
     }
-
-    private fun tabBackground(selected: Boolean) =
-        if (selected) ColorUtils.setAlphaComponent(terminalControlColor(true), SELECTED_ALPHA) else Color.TRANSPARENT
 
     /** Brings [id] into the middle of the visible row when it is off screen. */
     private fun reveal(id: Long?) {
@@ -205,7 +210,7 @@ internal class SshTabBar(context: Context, private val target: Target) : LinearL
         text = label
         contentDescription = context.getString(description)
         gravity = Gravity.CENTER
-        textSize = 18f
+        setTextSize(TypedValue.COMPLEX_UNIT_DIP, BUTTON_TEXT_DP)
         setTextColor(terminalControlColor(false))
         background = touchFeedback()
         layoutParams = LinearLayout.LayoutParams(dp(TAB_DP), dp(BAR_DP))
@@ -216,16 +221,16 @@ internal class SshTabBar(context: Context, private val target: Target) : LinearL
     }
 
     private companion object {
-        const val BAR_DP = 44
-        const val TAB_DP = 40
+        const val BAR_DP = 32
+        const val TAB_DP = 32
         const val TAB_NUMBER_DP = 14f
+        const val BUTTON_TEXT_DP = 14f
 
         const val SLIDE_MS = 200L
         const val LEAVE_MS = 150L
         const val ENTER_MS = 180L
         const val LEAVE_SCALE = 0.6f
         const val ENTER_SCALE = 0.8f
-        const val SELECTED_ALPHA = 0x33
 
         val STANDARD = PathInterpolator(0.2f, 0f, 0f, 1f)
         val ACCELERATE = PathInterpolator(0.3f, 0f, 1f, 1f)

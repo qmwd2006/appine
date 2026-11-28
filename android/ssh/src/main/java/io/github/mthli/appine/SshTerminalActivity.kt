@@ -330,6 +330,10 @@ class SshTerminalActivity : AppCompatActivity() {
 
         override fun newTab() = chooseHost()
 
+        override fun hosts() {
+            startActivity(Intent(this@SshTerminalActivity, SshDemoActivity::class.java))
+        }
+
         override fun menu(anchor: View) = showMenu(anchor)
     }
 
