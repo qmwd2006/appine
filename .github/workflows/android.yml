@@ -8,6 +8,7 @@ on:
     paths:
       - "core/**"
       - "hosts/android/**"
+      - "hosts/android-ssh/**"
       - "android/**"
       - "Cargo.toml"
       - "Cargo.lock"
@@ -20,6 +21,7 @@ on:
     paths:
       - "core/**"
       - "hosts/android/**"
+      - "hosts/android-ssh/**"
       - "android/**"
       - "Cargo.toml"
       - "Cargo.lock"
