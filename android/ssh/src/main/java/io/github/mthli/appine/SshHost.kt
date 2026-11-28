@@ -30,8 +30,11 @@ internal data class SshForward(val local: Boolean, val listenPort: Int, val host
                 if (trimmed.isEmpty()) continue
                 val fields = trimmed.split(Regex("\\s+"))
                 require(fields.size == 4) { "line ${index + 1}: expected 4 fields" }
-                val direction = fields[0].uppercase()
-                require(direction == "L" || direction == "R") { "line ${index + 1}: L or R" }
+                val local = when {
+                    fields[0].equals("L", ignoreCase = true) -> true
+                    fields[0].equals("R", ignoreCase = true) -> false
+                    else -> throw IllegalArgumentException("line ${index + 1}: L or R")
+                }
                 val listen = fields[1].toIntOrNull()
                     ?: throw IllegalArgumentException("line ${index + 1}: listen port")
                 require(listen in 1..65535) { "line ${index + 1}: listen port" }
@@ -39,7 +42,7 @@ internal data class SshForward(val local: Boolean, val listenPort: Int, val host
                     ?: throw IllegalArgumentException("line ${index + 1}: target port")
                 require(port in 1..65535) { "line ${index + 1}: target port" }
                 require(fields[2].isNotBlank()) { "line ${index + 1}: target host" }
-                rules += SshForward(direction == "L", listen, fields[2], port)
+                rules += SshForward(local, listen, fields[2], port)
             }
             return rules
         }

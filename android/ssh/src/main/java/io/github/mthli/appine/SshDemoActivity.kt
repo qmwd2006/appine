@@ -104,7 +104,6 @@ class SshDemoActivity : AppCompatActivity() {
         hosts = SshHostStore.load(this)
         adapter.clear()
         adapter.addAll(hosts.map { "${it.name}  ${it.user}@${it.host}:${it.port}" })
-        adapter.notifyDataSetChanged()
         empty.isVisible = hosts.isEmpty()
         list.isVisible = hosts.isNotEmpty()
     }
