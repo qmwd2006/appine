@@ -19,8 +19,7 @@ import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import kotlin.math.PI
-import kotlin.math.sin
+import androidx.core.graphics.ColorUtils
 
 /**
  * The demo's tab bar: a scrolling row of numbered tabs, a fixed list button before it, and close,
@@ -44,39 +43,50 @@ internal class SshTabBar(context: Context, private val target: Target) : LinearL
     }
 
     private data class Render(val entries: List<Entry>, val current: Long?)
+    private data class Output(val until: Long)
 
     private val indicatorPaint = ExtraKeysView.indicatorPaint(terminalControlColor(true))
     private val pulsePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = terminalControlColor(true) }
+    private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val sweepEase = PathInterpolator(0.42f, 0f, 0.58f, 1f)
     private val pulseBounds = RectF()
-    private val density = resources.displayMetrics.density
     private var currentTab: TabNumber? = null
     private var currentId: Long? = null
-    private var outputTab: Long? = null
-    private var outputStart = 0L
-    private var outputUntil = 0L
+    private val outputs = HashMap<Long, Output>()
+
+    /** Tabs by stable id; a closed tab stays here until its exit animation ends. */
+    private val views = LinkedHashMap<Long, TabNumber>()
+
     private val row = object : LinearLayout(context) {
         override fun dispatchDraw(canvas: Canvas) {
             super.dispatchDraw(canvas)
             currentTab?.let { ExtraKeysView.drawIndicator(canvas, this, it, indicatorPaint) }
             val now = SystemClock.uptimeMillis()
-            if (outputTab != null && outputTab == currentId && now < outputUntil) {
-                drawOutputPulse(canvas, now)
-                postInvalidateOnAnimation()
+            var moving = false
+            if (outputs.isNotEmpty()) {
+                for ((id, tab) in views) {
+                    if (id == currentId) continue
+                    val output = outputs[id] ?: continue
+                    if (now < output.until) {
+                        drawOutputSweep(canvas, tab, now)
+                        moving = true
+                    }
+                }
             }
+            if (moving) postInvalidateOnAnimation()
         }
     }.apply { orientation = HORIZONTAL }
-    private val clearOutput = Runnable {
-        outputTab = null
+    private val clearOutputs = Runnable {
+        val now = SystemClock.uptimeMillis()
+        outputs.entries.removeAll { it.value.until <= now }
         row.invalidate()
+        scheduleClear()
     }
 
     private val scroll = HorizontalScrollView(context).apply {
         isHorizontalScrollBarEnabled = false
         addView(row, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT))
     }
-
-    /** Tabs by stable id; a closed tab stays here until its exit animation ends. */
-    private val views = LinkedHashMap<Long, TabNumber>()
 
     private var pending: Render? = null
     private var closing = false
@@ -218,26 +228,34 @@ internal class SshTabBar(context: Context, private val target: Target) : LinearL
         }
     }
 
-    private fun drawOutputPulse(canvas: Canvas, now: Long) {
-        val tab = currentTab ?: return
-        if (!ExtraKeysView.indicatorBounds(row, tab, 0f, pulseBounds)) return
-        val phase = ((now - outputStart) % OUTPUT_PERIOD_MS).toFloat() / OUTPUT_PERIOD_MS.toFloat()
-        val radius = OUTPUT_DOT_DP * density
-        val travel = (pulseBounds.width() / 2f - radius).coerceAtLeast(0f)
-        val x = pulseBounds.centerX() + (sin(phase.toDouble() * 2.0 * PI).toFloat() * travel)
-        canvas.drawCircle(x, pulseBounds.centerY(), radius, pulsePaint)
+    private fun drawOutputSweep(canvas: Canvas, tab: TabNumber, now: Long) {
+        if (!ExtraKeysView.indicatorBounds(row, tab, tab.translationX, pulseBounds)) return
+        val shown = (tab.alpha * 255).toInt().coerceIn(0, 255)
+        pulsePaint.alpha = shown
+        trackPaint.color = ColorUtils.setAlphaComponent(pulsePaint.color, TRACK_ALPHA)
+        trackPaint.alpha = shown
+        val radius = pulseBounds.height() / 2f
+        canvas.drawRoundRect(pulseBounds, radius, radius, trackPaint)
+        val t = (now % (2 * SWEEP_MS)).toFloat() / SWEEP_MS
+        val at = sweepEase.getInterpolation(if (t <= 1f) t else 2f - t)
+        val width = pulseBounds.width() * SWEEP_WIDTH
+        val left = pulseBounds.left + at * (pulseBounds.width() - width)
+        canvas.drawRoundRect(left, pulseBounds.top, left + width, pulseBounds.bottom, radius, radius, pulsePaint)
     }
 
-    /** Marks output from [id]; only the current tab's underline animates. */
+    /** Marks output from [id]; the sweep shows only while that tab is not the current one. */
     fun output(id: Long) {
-        if (id != currentId) return
         val now = SystemClock.uptimeMillis()
-        if (now >= outputUntil) outputStart = now
-        outputTab = id
-        outputUntil = now + OUTPUT_HOLD_MS
-        row.removeCallbacks(clearOutput)
-        row.postDelayed(clearOutput, OUTPUT_HOLD_MS + 32)
+        outputs[id] = Output(now + OUTPUT_HOLD_MS)
         row.postInvalidateOnAnimation()
+        scheduleClear()
+    }
+
+    private fun scheduleClear() {
+        row.removeCallbacks(clearOutputs)
+        val now = SystemClock.uptimeMillis()
+        val next = outputs.values.minOfOrNull { it.until } ?: return
+        row.postDelayed(clearOutputs, (next - now).coerceAtLeast(16))
     }
 
     /** Brings [id] into the middle of the visible row when it is off screen. */
@@ -276,8 +294,9 @@ internal class SshTabBar(context: Context, private val target: Target) : LinearL
         const val LEAVE_SCALE = 0.6f
         const val ENTER_SCALE = 0.8f
         const val OUTPUT_HOLD_MS = 900L
-        const val OUTPUT_PERIOD_MS = 700L
-        const val OUTPUT_DOT_DP = 1.5f
+        const val SWEEP_MS = 1200L
+        const val SWEEP_WIDTH = 0.25f
+        const val TRACK_ALPHA = 77
 
         val STANDARD = PathInterpolator(0.2f, 0f, 0f, 1f)
         val ACCELERATE = PathInterpolator(0.3f, 0f, 1f, 1f)
