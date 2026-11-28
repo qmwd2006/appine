@@ -18,6 +18,7 @@ import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import net.schmizz.sshj.connection.channel.direct.Session
 import kotlin.concurrent.thread
@@ -115,9 +116,15 @@ class SshTerminalActivity : AppCompatActivity() {
         }
         current = tab
         terminal.attach(tab.session)
-        status.text = tab.state
+        updateStatus(tab)
         renderTabs()
         terminal.requestFocus()
+    }
+
+    private fun updateStatus(tab: Tab) {
+        if (current !== tab) return
+        status.text = tab.state
+        status.isVisible = tab.state != getString(R.string.ssh_demo_connected)
     }
 
     private fun renderTabs() {
@@ -127,7 +134,7 @@ class SshTerminalActivity : AppCompatActivity() {
     private fun connect(tab: Tab) {
         if (!tabs.contains(tab) || tab.chain != null) return
         tab.state = getString(R.string.ssh_demo_connecting)
-        if (current === tab) status.text = tab.state
+        if (current === tab) updateStatus(tab)
         val opened = SshChain(this, tab.host)
         tab.chain = opened
         thread(isDaemon = true, name = "ssh-demo-connect") {
@@ -156,7 +163,7 @@ class SshTerminalActivity : AppCompatActivity() {
         tab.state = getString(R.string.ssh_demo_connected)
         if (current === tab) {
             terminal.attach(next)
-            status.text = tab.state
+            updateStatus(tab)
         }
         renderTabs()
         next.startPump(
@@ -164,7 +171,7 @@ class SshTerminalActivity : AppCompatActivity() {
                 runOnUiThread {
                     if (!tabs.contains(tab)) return@runOnUiThread
                     tab.title = title
-                    if (current === tab) status.text = tab.state
+                    updateStatus(tab)
                     renderTabs()
                 }
             },
@@ -172,7 +179,7 @@ class SshTerminalActivity : AppCompatActivity() {
                 runOnUiThread {
                     if (!tabs.contains(tab)) return@runOnUiThread
                     tab.state = getString(R.string.ssh_demo_disconnected)
-                    if (current === tab) status.text = tab.state
+                    updateStatus(tab)
                     renderTabs()
                 }
             },
@@ -213,7 +220,7 @@ class SshTerminalActivity : AppCompatActivity() {
         val message = opened.keyError ?: error.message ?: error.javaClass.simpleName
         if (tabs.contains(tab)) {
             tab.state = getString(R.string.ssh_demo_failed, message)
-            if (current === tab) status.text = tab.state
+            updateStatus(tab)
             renderTabs()
         }
         opened.close()
@@ -250,7 +257,7 @@ class SshTerminalActivity : AppCompatActivity() {
         val tab = current ?: return
         disconnect(tab)
         tab.state = getString(R.string.ssh_demo_connecting)
-        status.text = tab.state
+        updateStatus(tab)
         renderTabs()
         connect(tab)
     }
