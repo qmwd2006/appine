@@ -162,7 +162,7 @@ internal class SshTabBar(context: Context, private val target: Target) : LinearL
         foreground = touchFeedback()
         contentDescription = title
         setTextColor(terminalControlColor(selected))
-        background = tabBackground(selected)
+        setBackgroundColor(tabBackground(selected))
         layoutParams = LinearLayout.LayoutParams(dp(TAB_DP), dp(BAR_DP))
         setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -177,7 +177,7 @@ internal class SshTabBar(context: Context, private val target: Target) : LinearL
     private fun update(view: TabNumber, index: Int, title: String, selected: Boolean) {
         view.contentDescription = title
         view.setTextColor(terminalControlColor(selected))
-        view.background = tabBackground(selected)
+        view.setBackgroundColor(tabBackground(selected))
         val number = context.getString(R.string.ssh_demo_tab_number, index + 1)
         if (view.text.toString() != number && !view.rolling) {
             view.roll(number) {}
