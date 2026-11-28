@@ -73,6 +73,7 @@ android {
             "OldTargetApi",
             "ExpiringTargetSdkVersion",
             "OutdatedLibrary",
+            "NewerVersionAvailable",
         )
     }
 }
