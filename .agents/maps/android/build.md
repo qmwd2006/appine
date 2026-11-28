@@ -5,13 +5,14 @@
 >
 > Verified: 2026-11-15 (split out of the android/native full mapping of 2026-11-10; the boundary was checked against the source at the split)
 >
-> Maintained: 2026-11-27 (targeted verification only since the full mapping; latest change: the launcher's DayNight terminal theme and its `uiMode` recreation; the debug `.test` application ID installs beside the official app)
+> Maintained: 2026-11-28 (targeted verification only since the full mapping; latest change: the `:ssh` application module, sshj/BouncyCastle/slf4j dependencies and its per-variant cargo-ndk task)
 
 ## Responsibilities
 
 `android/build` builds and packages the APK, native libraries, guest browser executable,
 bundled assets, notices and released source archives. Root: `hosts/android/build.rs` and
-`Cargo.toml`, Android Gradle files and wrapper, `android/app/src/main/AndroidManifest.xml`,
+`Cargo.toml`, Android Gradle files and wrapper (including the standalone `android/ssh/` application module and
+its version-catalog entries), `android/app/src/main/AndroidManifest.xml`,
 `android/app/src/debug/`, `android/licenses/`, `android/app/src/main/assets/notices/`,
 `scripts/fetch-ghostty` and `scripts/release-sources`.
 

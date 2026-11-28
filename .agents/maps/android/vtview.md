@@ -5,7 +5,7 @@
 >
 > Verified: 2026-11-23 (full mapping: 4 research concerns; 12 claims checked by 2 independent verifiers — 9 confirmed and 3 partial, all corrected below; bugs and debts recorded)
 >
-> Maintained: 2026-11-27 (targeted verification only since the full mapping; latest change: hardware RenderNode height-shrink preview, display-list discard on dropImages, and in-place row invalidation)
+> Maintained: 2026-11-28 (targeted verification only since the full mapping; latest change: `VtView` and `VtView.Host.onFocus` take the backend-neutral `TerminalSession` interface)
 
 ## Responsibilities
 
@@ -27,7 +27,7 @@ terminal handles and locks, JNI functions (`VtNative`, `vt.rs`) and the rest of 
 
 ## Key types
 
-- `VtView` — the terminal `View`: holds the attached `VtSession` (`session`, `tab`); its
+- `VtView` — the terminal `View`: holds the attached `TerminalSession` (`session`, `tab`); its
   `VtScreen`, `VtImages` and `VtRenderer` (`android/vtrender`, whose cell metrics it reads); the
   font size (`fontPx`, default 12 dp, clamped to 6–32 dp) and `fillWide` setting (default true);
   the last frame's modes (`altScreen`, `mouseTracking`, `altScroll`), scroll bounds (`scrollTotal`,
@@ -38,7 +38,7 @@ terminal handles and locks, JNI functions (`VtNative`, `vt.rs`) and the rest of 
   `imePassword`, `lastBell`); the IME connection (`Connection`, `preedit`, `monitorCursor`); plus
   the gesture/selection/scrolling state owned by `android/vtgestures`.
 - `VtView.Host` — the activity's callback interface: `onGrid`, `onInput`, `onFocus` (delivers mode
-  1004 focus bytes to a specific `VtSession`, defaulting to `onInput`), `onZoom`, extra-key
+  1004 focus bytes to a specific `TerminalSession`, defaulting to `onInput`), `onZoom`, extra-key
   modifiers (`ctrl`, `alt`, `shift`, `modifiersUsed`), `onLink` (invoked by `android/vtgestures`)
   and `onSearchCount`.
 - `VtKeys` — stateless mapper from Android `KeyEvent.KEYCODE_*` to libghostty-vt `GhosttyKey`

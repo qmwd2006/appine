@@ -33,7 +33,7 @@ login script and prompt-mark producers (`android/setup`).
 
 ## Key types
 
-- `VtSession` — per-tab session owned by `TerminalService`: holds `id`, `ConsolePty`, `machine`,
+- `VtSession` — per-tab session owned by `TerminalService` and implementing `TerminalSession`: holds `id`, `ConsolePty`, `machine`,
   `Events`, `@Volatile tab` (`0L` until created; never reset on `release`), `@Volatile view` (read
   on `vt-pump`), `console` (`pty.console`), `consoleOpen` (`pty.console >= 0 && !hungUp`),
   `isRunning` (`exit == null`, true before start as well), `busy` (`isRunning && tab != 0L &&

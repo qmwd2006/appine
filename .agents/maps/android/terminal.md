@@ -5,20 +5,21 @@
 >
 > Verified: 2026-11-26 (full refresh: 18 adversarial claims checked independently — 17 confirmed and 1 partial corrected, plus 5 confirmed bugs/debt items recorded below)
 >
-> Maintained: 2026-11-27 (targeted verification only since the full mapping; latest change: the Settings terminal theme can force dark or light over the system mode through `attachBaseContext`)
+> Maintained: 2026-11-28 (targeted verification only since the full mapping; latest change: `VtView` now accepts the backend-neutral `TerminalSession` interface so the standalone SSH demo can drive it)
 
 ## Responsibilities
 
 `android/terminal` owns the Android UI around the foreground service's sessions. It selects and closes tabs, connects the terminal and controls, and handles search, clipboard questions, links, imports, menu actions, insets and the IME.
 
-Under `android/app/src/main/java/io/github/mthli/appine/` it owns `MainActivity.kt`, `TerminalLayout.kt`, `TerminalLinks.kt`, `NotificationPermission.kt`, `LocalNetworkPermission.kt`, `BatteryOptimization.kt`, `SearchBarView.kt` and `Ui.kt`. It also owns `android/app/src/main/res/` except for `android/privacy`'s `layout/privacy_shield.xml`, `drawable/privacy_emblem.xml` and `drawable/ic_lock.xml`, and `android/licenses`' `layout/list_item.xml` and `values/ids.xml`. The manifest that consumes these resources belongs to `android/build`.
+Under `android/app/src/main/java/io/github/mthli/appine/` it owns `MainActivity.kt`, `TerminalSession.kt`, `TerminalLayout.kt`, `TerminalLinks.kt`, `NotificationPermission.kt`, `LocalNetworkPermission.kt`, `BatteryOptimization.kt`, `SearchBarView.kt` and `Ui.kt`. It also owns `android/app/src/main/res/` except for `android/privacy`'s `layout/privacy_shield.xml`, `drawable/privacy_emblem.xml` and `drawable/ic_lock.xml`, and `android/licenses`' `layout/list_item.xml` and `values/ids.xml`. The manifest that consumes these resources belongs to `android/build`.
 
 ## Key types
 
 | Type | Role |
 | --- | --- |
 | `MainActivity` | A `FragmentActivity`, `TerminalService.Listener` and `Privacy.Listener`. Holds the binding, local selection and index, requested tab ID, Back callbacks, dialogs and latest toast. |
-| `Host` | Implements `VtView.Host` for grid, input, addressed focus events, zoom, modifiers, links and search counts. |
+| `Host` | Implements `VtView.Host` for grid, input, addressed focus events (`TerminalSession`), zoom, modifiers, links and search counts. |
+| `TerminalSession` | Backend-neutral view session: `tab`, `view`, `isRunning`, `resize`, `write`. `VtSession` implements it; the SSH demo's `SshSession` implements it in its own package. |
 | `Bar` / `Tabs` | Activity adapters for numbered-bar actions and title-list actions on a specific session. |
 | `Find` / `Keys` | Connect search actions to `VtView` and extra keys to the focused input. |
 | `TerminalLayout` | Owns the view tree, status display, insets and IME animation. |

@@ -5,13 +5,14 @@
 >
 > Verified: 2026-11-26 (full refresh: 18 adversarial claims checked by independent verifier — 13 confirmed, 5 partial corrected below, 0 refuted; confirmed bugs and debts recorded)
 >
-> Maintained: 2026-11-27 (targeted verification only since the full mapping; latest change: `setTheme` switches the terminal colours, light ANSI palette, colour scheme reply and mode 2031 report)
+> Maintained: 2026-11-28 (targeted verification only since the full mapping; latest change: standalone terminal entry points `createStandalone`/`feed` for the SSH demo, which register a tab without a machine or console)
 
 ## Responsibilities
 
 The native per-tab terminal owns handles/locks, console pumping, protocol effects, shell marks
 and timing, terminal options, PNG decoding, messages, save/restore, clear/reset, compression
-and image trimming. It spans `android/app/src/main/java/io/github/mthli/appine/VtNative.kt`,
+and image trimming. Standalone tabs (`createStandalone`/`feed`) serve the SSH demo with machine
+and console 0 and no effect pump. It spans `android/app/src/main/java/io/github/mthli/appine/VtNative.kt`,
 all JNI in `hosts/android/src/vt.rs`, and `hosts/android/src/vt.c` with three exclusions:
 
 - `android/vtrender`: frame-format specification and Frames.
@@ -43,6 +44,7 @@ exports.
 | Caller or role | Functions |
 | --- | --- |
 | Session lifetime and app output | `create`, `restore`, `setCursor`, `setTheme`, `print`, `pump`, `destroy` |
+| Standalone (SSH demo) | `createStandalone` registers a tab with machine/console 0 and a render; `feed` writes host bytes into the terminal, returns the terminal's replies and ignores protocol effects |
 | Terminal state and save/trim | `title`, `atPrompt`, `busy`, `clear`, `reset`, `message`, `transcript`, `snapshot`, `version`, `compressAll`, `dropImages` |
 | Display and input | `frame`, `image`, `passwordInput`, `resize`, `key`, `paste`, `mouse`, `focus`, `scroll`, `jumpPrompt` |
 | Touch and pointer selection | `gesturePress`, `gestureDrag`, `gestureEnd`, `mousePress`, `mouseDrag`, `mouseRelease`, `selectContext`, `selectGrab`, `selectTo`, `selectAdjust`, `selectRectangle`, `selectAll` |
