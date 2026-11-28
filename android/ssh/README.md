@@ -11,7 +11,7 @@ instead of Appine's guest kernel. It is a demo, not a product.
   new-tab, host (@) and overflow actions; selected tab uses the app's short underline indicator,
   with close/fade and slide animations, rolling numbers and auto-reveal; output in a non-current
   tab shows Appine's indeterminate progress sweep in that tab's indicator place (the current tab
-  keeps only its underline)
+  keeps only its underline; it records output so switching away within 1.5 s shows the sweep)
 - A Termux-style extra keys row (Esc/Tab/Ctrl/Alt/Shift, arrows, Home/End, symbols and function pages)
 - Multi-hop: a host's `Jump hosts` are saved host names, in order; each hop uses its own credentials
 - Port forwards: per host, one rule per line

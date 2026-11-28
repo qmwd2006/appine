@@ -184,7 +184,7 @@ class SshTerminalActivity : AppCompatActivity() {
             },
             onOutput = {
                 runOnUiThread {
-                    if (tabs.contains(tab) && current !== tab) tabBar.output(tab.id)
+                    if (tabs.contains(tab)) tabBar.output(tab.id)
                 }
             },
         )
