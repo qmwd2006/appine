@@ -147,6 +147,7 @@ internal class SshTabBar(context: Context, private val target: Target) : LinearL
     }
 
     private fun apply(entries: List<Entry>, current: Long?) {
+        val previousId = currentId
         val oldLefts = HashMap<Long, Int>()
         for ((id, view) in views) {
             if (view.parent === row) oldLefts[id] = view.left
@@ -165,6 +166,10 @@ internal class SshTabBar(context: Context, private val target: Target) : LinearL
         entries.forEach { row.addView(views.getValue(it.id)) }
         currentId = current
         currentTab = current?.let { views[it] }
+        if (current != null && previousId != null && previousId != current) {
+            outputs.remove(current)
+            scheduleClear()
+        }
         row.invalidate()
         for (id in added) {
             views[id]?.apply {
@@ -239,7 +244,11 @@ internal class SshTabBar(context: Context, private val target: Target) : LinearL
         pulsePaint.alpha = shown
         trackPaint.color = ColorUtils.setAlphaComponent(pulsePaint.color, TRACK_ALPHA)
         trackPaint.alpha = shown
-        val radius = pulseBounds.height() / 2f
+        val height = (pulseBounds.height() * SWEEP_HEIGHT_FACTOR).coerceAtLeast(1f)
+        val top = pulseBounds.centerY() - height / 2f
+        pulseBounds.top = top
+        pulseBounds.bottom = top + height
+        val radius = height / 2f
         canvas.drawRoundRect(pulseBounds, radius, radius, trackPaint)
         val t = (now % (2 * SWEEP_MS)).toFloat() / SWEEP_MS.toFloat()
         val at = sweepEase.getInterpolation(if (t <= 1f) t else 2f - t)
@@ -298,9 +307,10 @@ internal class SshTabBar(context: Context, private val target: Target) : LinearL
         const val ENTER_MS = 180L
         const val LEAVE_SCALE = 0.6f
         const val ENTER_SCALE = 0.8f
-        const val OUTPUT_HOLD_MS = 1500L
+        const val OUTPUT_HOLD_MS = 10_000L
         const val SWEEP_MS = 1200L
         const val SWEEP_WIDTH = 0.25f
+        const val SWEEP_HEIGHT_FACTOR = 0.6f
         const val TRACK_ALPHA = 77
 
         val STANDARD = PathInterpolator(0.2f, 0f, 0f, 1f)
