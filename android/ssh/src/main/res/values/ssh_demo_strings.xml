@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<resources>
+    <!-- Debug/demo UI only; a product would localize these. -->
+    <string name="ssh_demo_app" translatable="false">Appine SSH</string>
+    <string name="ssh_demo_hosts" translatable="false">Hosts</string>
+    <string name="ssh_demo_add" translatable="false">Add host</string>
+    <string name="ssh_demo_edit" translatable="false">Edit</string>
+    <string name="ssh_demo_delete" translatable="false">Delete</string>
+    <string name="ssh_demo_connect" translatable="false">Connect</string>
+    <string name="ssh_demo_cancel" translatable="false">Cancel</string>
+    <string name="ssh_demo_save" translatable="false">Save</string>
+    <string name="ssh_demo_name" translatable="false">Name</string>
+    <string name="ssh_demo_host" translatable="false">Host</string>
+    <string name="ssh_demo_port" translatable="false">Port</string>
+    <string name="ssh_demo_user" translatable="false">User</string>
+    <string name="ssh_demo_jumps" translatable="false">Jump hosts (names, comma-separated)</string>
+    <string name="ssh_demo_password" translatable="false">Password</string>
+    <string name="ssh_demo_key" translatable="false">Private key (OpenSSH/PEM, for key auth)</string>
+    <string name="ssh_demo_passphrase" translatable="false">Key passphrase</string>
+    <string name="ssh_demo_forwards" translatable="false">Port forwards, one per line: L localPort host port | R remotePort host port</string>
+    <string name="ssh_demo_forget_key" translatable="false">Forget host key</string>
+    <string name="ssh_demo_required" translatable="false">Host, user and a password or private key are required.</string>
+    <string name="ssh_demo_bad_port" translatable="false">Port must be between 1 and 65535.</string>
+    <string name="ssh_demo_bad_forward" translatable="false">Each port forward line must be: L localPort host port, or R remotePort host port.</string>
+    <string name="ssh_demo_cycle" translatable="false">Jump hosts form a cycle.</string>
+    <string name="ssh_demo_duplicate" translatable="false">Another host already uses this name.</string>
+    <string name="ssh_demo_unknown_jump" translatable="false">Jump host not found: %1$s</string>
+    <string name="ssh_demo_empty" translatable="false">No hosts yet. Add one to connect.</string>
+    <string name="ssh_demo_connecting" translatable="false">Connecting…</string>
+    <string name="ssh_demo_connected" translatable="false">Connected</string>
+    <string name="ssh_demo_disconnected" translatable="false">Disconnected</string>
+    <string name="ssh_demo_failed" translatable="false">Connection failed: %1$s</string>
+    <string name="ssh_demo_host_key_first" translatable="false">Trusted new host key %1$s</string>
+    <string name="ssh_demo_host_key_mismatch" translatable="false">Host key changed! Expected %1$s, got %2$s</string>
+    <string name="ssh_demo_forgotten" translatable="false">Host key forgotten</string>
+    <string name="ssh_demo_forwards_started" translatable="false">%1$d port forward(s) started</string>
+</resources>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<manifest xmlns:tools="http://schemas.android.com/tools"
+          xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Android 17 blocks LAN addresses for targetSdk 37 without it -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+
+    <application
+            android:allowBackup="false"
+            android:icon="@android:drawable/sym_def_app_icon"
+            android:label="@string/ssh_demo_app"
+            android:theme="@style/Theme.Appine"
+            tools:ignore="MissingApplicationIcon">
+
+        <activity
+                android:name="io.github.mthli.appine.SshDemoActivity"
+                android:exported="true"
+                android:label="@string/ssh_demo_app"
+                android:theme="@style/Theme.Appine">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+                android:name="io.github.mthli.appine.SshTerminalActivity"
+                android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
+                android:exported="false"
+                android:theme="@style/Theme.Appine.Terminal"
+                android:windowSoftInputMode="adjustResize" />
+
+    </application>
+
+</manifest>

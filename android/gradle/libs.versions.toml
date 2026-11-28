@@ -1,4 +1,6 @@
 [versions]
+appcompat = "1.7.0"
+bouncycastle = "1.75"
 biometric = "1.1.0"
 browser = "1.10.0"
 core = "1.19.1"
@@ -8,9 +10,12 @@ material = "1.14.0"
 preference = "1.2.1"
 recyclerview = "1.2.1"
 runner = "1.7.0"
+slf4j = "2.0.7"
+sshj = "0.38.0"
 webkit = "1.18.0"
 
 [libraries]
+androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
 androidx-biometric = { group = "androidx.biometric", name = "biometric", version.ref = "biometric" }
 androidx-browser = { group = "androidx.browser", name = "browser", version.ref = "browser" }
 androidx-core = { group = "androidx.core", name = "core", version.ref = "core" }
@@ -19,5 +24,9 @@ androidx-preference = { group = "androidx.preference", name = "preference", vers
 androidx-recyclerview = { group = "androidx.recyclerview", name = "recyclerview", version.ref = "recyclerview" }
 androidx-runner = { group = "androidx.test", name = "runner", version.ref = "runner" }
 androidx-webkit = { group = "androidx.webkit", name = "webkit", version.ref = "webkit" }
+bouncycastle-pkix = { group = "org.bouncycastle", name = "bcpkix-jdk18on", version.ref = "bouncycastle" }
+bouncycastle-prov = { group = "org.bouncycastle", name = "bcprov-jdk18on", version.ref = "bouncycastle" }
 junit4 = { group = "junit", name = "junit", version.ref = "junit4" }
 material = { group = "com.google.android.material", name = "material", version.ref = "material" }
+slf4j-nop = { group = "org.slf4j", name = "slf4j-nop", version.ref = "slf4j" }
+sshj = { group = "com.hierynomus", name = "sshj", version.ref = "sshj" }

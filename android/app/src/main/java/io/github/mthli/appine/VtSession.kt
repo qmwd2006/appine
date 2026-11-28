@@ -30,7 +30,7 @@ internal class VtSession(
     private val pty: ConsolePty,
     private val machine: Long,
     private val events: Events,
-) {
+) : TerminalSession {
 
     /** What the service hears about (main thread). */
     interface Events {

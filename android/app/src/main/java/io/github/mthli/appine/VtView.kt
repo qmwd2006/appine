@@ -92,7 +92,7 @@ internal class VtView(context: Context, private val host: Host) : View(context) 
          * Focus bytes (mode 1004) for a specific [session], so tab switches deliver focus-out to
          * the outgoing session and focus-in to the incoming session. Defaults to [onInput].
          */
-        fun onFocus(session: VtSession, data: ByteArray) = onInput(data)
+        fun onFocus(session: TerminalSession, data: ByteArray) = onInput(data)
 
         /** Pinch zoom changed the font size (pixels), to keep for next time. */
         fun onZoom(fontPx: Int)
@@ -116,7 +116,7 @@ internal class VtView(context: Context, private val host: Host) : View(context) 
     }
 
     /** The tab shown, null for none. */
-    var session: VtSession? = null
+    var session: TerminalSession? = null
         private set
 
     /**
@@ -125,7 +125,7 @@ internal class VtView(context: Context, private val host: Host) : View(context) 
      * terminal focus (mode 1004) in this view.
      */
     private var windowFocused: Boolean? = null
-    private var focusedSession: VtSession? = null
+    private var focusedSession: TerminalSession? = null
 
     private var pasteQuestion: AlertDialog? = null
 
@@ -421,7 +421,7 @@ internal class VtView(context: Context, private val host: Host) : View(context) 
      * Shows [s] (null for nothing): the grid is applied to its terminal, the whole screen is taken
      * again, and a selection drag, menu, fling or search of the previous tab ends.
      */
-    fun attach(s: VtSession?) {
+    fun attach(s: TerminalSession?) {
         val previous = session
         if (s === previous) return
         if (windowFocused == true && previous != null) clearSessionFocus(previous)
@@ -883,13 +883,13 @@ internal class VtView(context: Context, private val host: Host) : View(context) 
 
     // ---- Focus and visibility ----
 
-    private fun sendFocus(target: VtSession, gained: Boolean) {
+    private fun sendFocus(target: TerminalSession, gained: Boolean) {
         val t = target.tab
         if (t == 0L) return
         VtNative.focus(t, gained)?.takeIf { it.isNotEmpty() }?.let { host.onFocus(target, it) }
     }
 
-    private fun clearSessionFocus(fallback: VtSession? = session) {
+    private fun clearSessionFocus(fallback: TerminalSession? = session) {
         val target = focusedSession ?: fallback
         focusedSession = null
         if (target != null) sendFocus(target, false)
@@ -1269,7 +1269,7 @@ internal class VtView(context: Context, private val host: Host) : View(context) 
         if (bytes == null) confirmPaste(target, text) else input(bytes)
     }
 
-    private fun confirmPaste(target: VtSession, text: String) {
+    private fun confirmPaste(target: TerminalSession, text: String) {
         pasteQuestion?.dismiss()
         fun canPaste(dialog: DialogInterface) =
             pasteQuestion === dialog && session === target && target.tab != 0L && !Privacy.locked(context)

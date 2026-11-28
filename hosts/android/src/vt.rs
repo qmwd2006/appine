@@ -767,6 +767,81 @@ fn register(machine: jlong, console: jint, raw: *mut AppineVt) -> Option<jlong> 
     Some(id)
 }
 
+/// Registers a terminal with no kernel console, fed from the host instead (the SSH demo);
+/// returns its handle, or None when the render state cannot be allocated (freeing `raw`).
+fn register_free(raw: *mut AppineVt) -> Option<jlong> {
+    let render_raw = unsafe { appine_vt_render_new() };
+    if render_raw.is_null() {
+        unsafe { appine_vt_free(raw) };
+        return None;
+    }
+    let id = NEXT_TAB.fetch_add(1, Ordering::Relaxed);
+    let tab = Tab {
+        id,
+        machine: 0,
+        console: 0,
+        term: Mutex::new(Term(raw, None)),
+        render: Mutex::new(Render(render_raw)),
+        dirty: AtomicBool::new(false),
+    };
+    TABS.lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .insert(id, Arc::new(tab));
+    Some(id)
+}
+
+/// Creates a terminal with no kernel console, for output fed by the host (the SSH demo);
+/// returns the tab handle.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_io_github_mthli_appine_VtNative_createStandalone<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    cols: jint,
+    rows: jint,
+    cell_width: jint,
+    cell_height: jint,
+) -> jlong {
+    guarded!("VtNative.createStandalone", 0, {
+        let (cols, rows, cw, ch) = size(cols, rows, cell_width, cell_height);
+        let raw = unsafe { appine_vt_new(cols, rows, cw, ch) };
+        if raw.is_null() {
+            throw(&mut env, "cannot create a terminal");
+            return 0;
+        }
+        register_free(raw).unwrap_or(0)
+    })
+}
+
+/// Feeds output from a host-side source into a standalone terminal; returns the bytes the
+/// terminal wrote in reply (DA, DSR, OSC queries, size reports), to send back to the source.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_io_github_mthli_appine_VtNative_feed<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    handle: jlong,
+    data: JByteArray<'l>,
+) -> jbyteArray {
+    guarded!("VtNative.feed", std::ptr::null_mut(), {
+        let Some(tab) = tab(handle) else {
+            return std::ptr::null_mut();
+        };
+        let Ok(data) = env.convert_byte_array(&data) else {
+            return std::ptr::null_mut();
+        };
+        let replies = {
+            let mut term = tab.term();
+            term.feed(&data, false)
+        };
+        if replies.is_empty() {
+            return std::ptr::null_mut();
+        }
+        match env.byte_array_from_slice(&replies) {
+            Ok(array) => array.into_raw(),
+            Err(_) => std::ptr::null_mut(),
+        }
+    })
+}
+
 /// Sets the cursor's default shape (`style`, libghostty-vt's `GhosttyCursorStyle`) and whether it
 /// blinks, the user's setting; shown at once unless a program chose its own cursor.
 #[unsafe(no_mangle)]

@@ -833,7 +833,7 @@ class MainActivity : FragmentActivity(), TerminalService.Listener, Privacy.Liste
             }
         }
 
-        override fun onFocus(session: VtSession, data: ByteArray) {
+        override fun onFocus(session: TerminalSession, data: ByteArray) {
             if (Privacy.locked(this@MainActivity)) return
             if (session.isRunning) session.write(data)
         }

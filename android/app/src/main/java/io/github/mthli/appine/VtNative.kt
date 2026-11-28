@@ -17,6 +17,18 @@ internal object VtNative {
     @JvmStatic external fun create(machine: Long, console: Int, cols: Int, rows: Int, cellWidth: Int, cellHeight: Int): Long
 
     /**
+     * Creates a terminal with no kernel console, for output fed by the host (the SSH demo);
+     * returns the tab handle.
+     */
+    @JvmStatic external fun createStandalone(cols: Int, rows: Int, cellWidth: Int, cellHeight: Int): Long
+
+    /**
+     * Feeds output from a host-side source into a standalone terminal; returns the bytes the
+     * terminal wrote in reply (DA, DSR, OSC queries, size reports), to send back to the source.
+     */
+    @JvmStatic external fun feed(tab: Long, data: ByteArray): ByteArray?
+
+    /**
      * Creates the terminal of an open [console] of [machine] from a tab's saved [snapshot]
      * (screens, scrollback, images, colours), settled for a new shell: what the programs that ran
      * in it set up for themselves (modes, the alternate screen, the title) is undone and the cursor
