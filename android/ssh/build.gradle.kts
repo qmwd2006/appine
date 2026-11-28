@@ -60,11 +60,13 @@ android {
 
     lint {
         // sshj references optional GSS classes Android does not ship; the demo uses password/key
-        // auth only. Everything else stays an error. BouncyCastle is not a lint issue id.
+        // auth only. BouncyCastle's trust-all class is a false positive for this app. Everything
+        // else stays an error.
         warningsAsErrors = true
         disable += "InvalidPackage"
         disable += "MissingClass"
         disable += "UnusedResources"
+        disable += "TrustAllX509TrustManager"
         informational += listOf(
             "GradleDependency",
             "AndroidGradlePluginVersion",
@@ -89,23 +91,6 @@ dependencies {
     implementation(libs.bouncycastle.prov)
     implementation(libs.bouncycastle.pkix)
     implementation(libs.slf4j.nop)
-}
-
-/**
- * The default lint task writes this report; print it even when lint fails the build. The path is
- * resolved at configuration time, and no `textOutput` override is used.
- */
-val sshLintText = layout.buildDirectory.file(
-    "intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt",
-).get().asFile
-val printSshLintReport = tasks.register("printSshLintReport") {
-    outputs.upToDateWhen { false }
-    doLast {
-        if (sshLintText.isFile) println(sshLintText.readText())
-    }
-}
-tasks.configureEach {
-    if (name == "lintDebug") finalizedBy(printSshLintReport)
 }
 
 androidComponents {

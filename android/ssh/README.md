@@ -38,11 +38,13 @@ a product would extract a terminal-only library and drop them.
   the shell; backgrounding alone keeps it until the system destroys the activity. A product needs a
   foreground service, reconnect/backoff and keepalive.
 - Host key trust is TOFU and records the fingerprint without a confirmation UI.
+- Backups are disabled; `res/xml/data_extraction_rules.xml` also excludes all data from Android 12+
+  cloud backup/device transfer.
 - Remote forwarding listens on `127.0.0.1` only; a server may reject `tcpip-forward`.
 - No SFTP/SCP, no dynamic SOCKS (-D), no agent forwarding.
 - `sshj` references optional GSS classes absent on Android; the demo disables lint's
-  `InvalidPackage` and `MissingClass` checks for them and never calls GSS auth. The BouncyCastle
-  provider is used for modern keys.
+  `InvalidPackage`, `MissingClass` and `TrustAllX509TrustManager` checks for them and never calls
+  GSS auth. The BouncyCastle provider is used for modern keys.
 - The terminal UI and native bindings are copied from `android/app` for now, so changes must be
   mirrored until a shared `terminal` library is extracted.
 

@@ -10,10 +10,12 @@
 
     <application
             android:allowBackup="false"
+            android:dataExtractionRules="@xml/data_extraction_rules"
+            android:fullBackupContent="false"
             android:icon="@android:drawable/sym_def_app_icon"
             android:label="@string/ssh_demo_app"
             android:theme="@style/Theme.Appine"
-            tools:ignore="MissingApplicationIcon,GoogleAppIndexingWarning">
+            tools:ignore="MissingApplicationIcon,GoogleAppIndexingWarning,UnusedAttribute">
 
         <activity
                 android:name="io.github.mthli.appine.SshDemoActivity"

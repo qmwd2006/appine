@@ -4,7 +4,6 @@ import io.github.mthli.appine.ssh.R
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.util.TypedValue
 import android.view.Gravity
@@ -14,6 +13,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -184,7 +184,7 @@ class SshTerminalActivity : AppCompatActivity() {
 
         override fun onLink(uri: String) {
             try {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(uri)))
+                startActivity(Intent(Intent.ACTION_VIEW, uri.toUri()))
             } catch (_: ActivityNotFoundException) {
                 // No browser
             }
