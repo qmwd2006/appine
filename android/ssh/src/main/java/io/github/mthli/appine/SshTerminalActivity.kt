@@ -128,7 +128,7 @@ class SshTerminalActivity : AppCompatActivity() {
                     runOnUiThread {
                         Toast.makeText(
                             this@SshTerminalActivity,
-                            getString(R.string.ssh_demo_forwards_started, count),
+                            getString(R.string.ssh_demo_forwards_started),
                             Toast.LENGTH_SHORT,
                         ).show()
                     }

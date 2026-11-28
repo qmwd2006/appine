@@ -34,5 +34,5 @@
     <string name="ssh_demo_host_key_first" translatable="false">Trusted new host key %1$s</string>
     <string name="ssh_demo_host_key_mismatch" translatable="false">Host key changed! Expected %1$s, got %2$s</string>
     <string name="ssh_demo_forgotten" translatable="false">Host key forgotten</string>
-    <string name="ssh_demo_forwards_started" translatable="false">%1$d port forward(s) started</string>
+    <string name="ssh_demo_forwards_started" translatable="false">Port forwards started</string>
 </resources>

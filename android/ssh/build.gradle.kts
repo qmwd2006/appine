@@ -91,6 +91,23 @@ dependencies {
     implementation(libs.slf4j.nop)
 }
 
+/**
+ * The default lint task writes this report; print it even when lint fails the build. The path is
+ * resolved at configuration time, and no `textOutput` override is used.
+ */
+val sshLintText = layout.buildDirectory.file(
+    "intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt",
+).get().asFile
+val printSshLintReport = tasks.register("printSshLintReport") {
+    outputs.upToDateWhen { false }
+    doLast {
+        if (sshLintText.isFile) println(sshLintText.readText())
+    }
+}
+tasks.configureEach {
+    if (name == "lintDebug") finalizedBy(printSshLintReport)
+}
+
 androidComponents {
     onVariants { variant ->
         val suffix = variant.name.replaceFirstChar(Char::uppercase)

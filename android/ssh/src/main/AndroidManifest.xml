@@ -18,7 +18,6 @@
         <activity
                 android:name="io.github.mthli.appine.SshDemoActivity"
                 android:exported="true"
-                android:label="@string/ssh_demo_app"
                 android:theme="@style/Theme.Appine">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
