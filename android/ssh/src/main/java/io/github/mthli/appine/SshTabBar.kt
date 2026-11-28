@@ -56,7 +56,7 @@ internal class SshTabBar(context: Context, private val target: Target) : LinearL
     }
 
     private fun tab(index: Int, title: String, selected: Boolean) = TextView(context).apply {
-        text = (index + 1).toString()
+        text = context.getString(R.string.ssh_demo_tab_number, index + 1)
         contentDescription = title
         gravity = Gravity.CENTER
         textSize = 14f

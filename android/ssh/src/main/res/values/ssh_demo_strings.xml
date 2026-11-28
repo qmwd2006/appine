@@ -41,4 +41,5 @@
     <string name="ssh_demo_more" translatable="false">More</string>
     <string name="ssh_demo_reconnect" translatable="false">Reconnect</string>
     <string name="ssh_demo_terminal_failed" translatable="false">Cannot create a terminal.</string>
+    <string name="ssh_demo_tab_number" translatable="false">%1$d</string>
 </resources>
