@@ -45,6 +45,9 @@ a product would extract a terminal-only library and drop them.
 - `sshj` references optional GSS classes absent on Android; the demo disables lint's
   `InvalidPackage`, `MissingClass` and `TrustAllX509TrustManager` checks for them and never calls
   GSS auth. The BouncyCastle provider is used for modern keys.
+- Android's built-in `BC` provider lacks X25519; the demo replaces it with bcprov 1.75 in-process
+  before connecting so sshj's curve25519-sha256 works. This affects all JCA users in the demo
+  process.
 - The terminal UI and native bindings are copied from `android/app` for now, so changes must be
   mirrored until a shared `terminal` library is extracted.
 

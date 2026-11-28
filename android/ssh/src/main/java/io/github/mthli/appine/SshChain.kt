@@ -12,6 +12,8 @@ import net.schmizz.sshj.connection.channel.direct.PTYMode
 import net.schmizz.sshj.connection.channel.direct.Session
 import net.schmizz.sshj.connection.channel.forwarded.ConnectListener
 import net.schmizz.sshj.connection.channel.forwarded.RemotePortForwarder
+import net.schmizz.sshj.common.SecurityUtils
+import org.bouncycastle.jce.provider.BouncyCastleProvider
 import java.io.Closeable
 import java.io.File
 import java.io.IOException
@@ -20,6 +22,7 @@ import java.io.OutputStream
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.security.Security
 import java.util.Collections
 import kotlin.concurrent.thread
 
@@ -48,6 +51,7 @@ internal class SshChain(private val context: Context, private val target: SshHos
     val newHostKeys: List<String> get() = verifiers.filter { it.firstTrust }.mapNotNull { it.actual }
 
     fun connect(): Session.Shell {
+        installBouncyCastle()
         val jumpNames = target.jumpNames()
         val jumps = jumpNames.map { name ->
             SshHostStore.findByName(context, name)
@@ -101,6 +105,23 @@ internal class SshChain(private val context: Context, private val target: SshHos
         val started = opened.startShell()
         shell = started
         return started
+    }
+
+    /**
+     * Android ships a stripped `BC` provider without X25519; sshj's curve25519-sha256 otherwise
+     * fails with `no such algorithm: X25519 for provider BC`. Replace it with bcprov in this
+     * process and point sshj at it. This is process-wide but only the demo uses sshj.
+     */
+    @Synchronized
+    private fun installBouncyCastle() {
+        val modern = "org.bouncycastle.jce.provider.BouncyCastleProvider"
+        if (Security.getProvider("BC")?.javaClass?.name != modern) {
+            Security.removeProvider("BC")
+            check(Security.addProvider(BouncyCastleProvider()) != -1) {
+                "cannot install the BouncyCastle provider"
+            }
+        }
+        SecurityUtils.setSecurityProvider("BC")
     }
 
     private fun authenticate(client: SSHClient, hop: SshHost) {

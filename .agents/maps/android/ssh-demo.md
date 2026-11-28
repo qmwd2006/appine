@@ -89,6 +89,9 @@ Shared terminal internals remain with `android/terminal`, `android/vtview`, `and
 - `sshj` references optional GSS classes absent on Android; the module disables lint
   `InvalidPackage`, `MissingClass` and `TrustAllX509TrustManager` (a BouncyCastle false positive),
   plus `UnusedResources`, and never selects GSS auth. There is no `BouncyCastle` lint id.
+- Android's built-in `BC` provider lacks X25519. `SshChain.installBouncyCastle` replaces it with
+  bcprov 1.75 in-process and sets `SecurityUtils`' provider to `BC`; this affects all JCA users in
+  the demo process but avoids `no such algorithm: X25519 for provider BC`.
 - The demo disables backup and copies `res/xml/data_extraction_rules.xml` so Android 12+ cloud
   backup/device transfer excludes all data; `UnusedAttribute` is suppressed because the rule
   attribute is newer than minSdk 30.
