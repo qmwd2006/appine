@@ -236,7 +236,7 @@ internal class SshTabBar(context: Context, private val target: Target) : LinearL
         trackPaint.alpha = shown
         val radius = pulseBounds.height() / 2f
         canvas.drawRoundRect(pulseBounds, radius, radius, trackPaint)
-        val t = (now % (2 * SWEEP_MS)).toFloat() / SWEEP_MS
+        val t = (now % (2 * SWEEP_MS)).toFloat() / SWEEP_MS.toFloat()
         val at = sweepEase.getInterpolation(if (t <= 1f) t else 2f - t)
         val width = pulseBounds.width() * SWEEP_WIDTH
         val left = pulseBounds.left + at * (pulseBounds.width() - width)
