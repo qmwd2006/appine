@@ -7,6 +7,7 @@ import net.schmizz.sshj.SSHClient
 import net.schmizz.sshj.connection.channel.Channel
 import net.schmizz.sshj.connection.channel.direct.DirectConnection
 import net.schmizz.sshj.connection.channel.direct.LocalPortForwarder
+import net.schmizz.sshj.connection.channel.direct.Parameters
 import net.schmizz.sshj.connection.channel.direct.PTYMode
 import net.schmizz.sshj.connection.channel.direct.Session
 import net.schmizz.sshj.connection.channel.forwarded.ConnectListener
@@ -134,7 +135,7 @@ internal class SshChain(private val context: Context, private val target: SshHos
             if (rule.local) {
                 val server = ServerSocket(rule.listenPort, 50, InetAddress.getByName("127.0.0.1"))
                 val forwarder = client.newLocalPortForwarder(
-                    LocalPortForwarder.Parameters("127.0.0.1", rule.listenPort, rule.host, rule.port),
+                    Parameters("127.0.0.1", rule.listenPort, rule.host, rule.port),
                     server,
                 )
                 locals += server to forwarder

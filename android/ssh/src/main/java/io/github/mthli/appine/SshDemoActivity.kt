@@ -295,8 +295,8 @@ class SshDemoActivity : AppCompatActivity() {
             setHint(hint)
             setText(value)
             importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
+            this.inputType = if (multiline) inputType or InputType.TYPE_TEXT_FLAG_MULTI_LINE else inputType
             setSingleLine(!multiline)
-            this.inputType = inputType
             if (multiline) {
                 minLines = 3
                 gravity = Gravity.TOP or Gravity.START

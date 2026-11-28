@@ -33,9 +33,11 @@ internal data class SshForward(val local: Boolean, val listenPort: Int, val host
                 val direction = fields[0].uppercase()
                 require(direction == "L" || direction == "R") { "line ${index + 1}: L or R" }
                 val listen = fields[1].toIntOrNull()
+                    ?: throw IllegalArgumentException("line ${index + 1}: listen port")
+                require(listen in 1..65535) { "line ${index + 1}: listen port" }
                 val port = fields[3].toIntOrNull()
-                require(listen != null && listen in 1..65535) { "line ${index + 1}: listen port" }
-                require(port != null && port in 1..65535) { "line ${index + 1}: target port" }
+                    ?: throw IllegalArgumentException("line ${index + 1}: target port")
+                require(port in 1..65535) { "line ${index + 1}: target port" }
                 require(fields[2].isNotBlank()) { "line ${index + 1}: target host" }
                 rules += SshForward(direction == "L", listen, fields[2], port)
             }

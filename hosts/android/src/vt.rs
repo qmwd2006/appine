@@ -816,7 +816,7 @@ pub extern "system" fn Java_io_github_mthli_appine_VtNative_createStandalone<'l>
 /// terminal wrote in reply (DA, DSR, OSC queries, size reports), to send back to the source.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_io_github_mthli_appine_VtNative_feed<'l>(
-    mut env: JNIEnv<'l>,
+    env: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
     data: JByteArray<'l>,
