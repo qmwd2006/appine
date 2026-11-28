@@ -47,7 +47,7 @@ internal class SshSession(
     override fun resize(cols: Int, rows: Int, cellWidth: Int, cellHeight: Int) {
         if (!running || tab == 0L) return
         val replies = VtNative.resize(tab, cols, rows, cellWidth, cellHeight)
-        if (!replies.isNullOrEmpty()) write(replies)
+        if (replies != null && replies.isNotEmpty()) write(replies)
         try {
             writer.execute {
                 if (!running) return@execute
@@ -68,7 +68,7 @@ internal class SshSession(
                     if (n < 0) break
                     val packet = if (n == buffer.size) buffer.copyOf() else buffer.copyOf(n)
                     val replies = VtNative.feed(tab, packet)
-                    if (!replies.isNullOrEmpty()) {
+                    if (replies != null && replies.isNotEmpty()) {
                         synchronized(output) {
                             output.write(replies)
                             output.flush()

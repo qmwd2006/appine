@@ -126,12 +126,12 @@ internal class VtSession(
 
     /** The terminal ([VtNative]), 0 until [start] created it. */
     @Volatile
-    var tab = 0L
+    override var tab = 0L
         private set
 
     /** The view showing this tab, if any; read on the pump thread. */
     @Volatile
-    var view: VtView? = null
+    override var view: VtView? = null
 
     private val main = Handler(Looper.getMainLooper())
     private var started = false
@@ -190,7 +190,7 @@ internal class VtSession(
     fun cwd(): String? = if (isRunning && consoleOpen) Native.consoleCwd(machine, pty.console) else null
 
     /** True until the shell has exited (also before it starts). */
-    val isRunning: Boolean get() = exit == null
+    override val isRunning: Boolean get() = exit == null
 
     /**
      * Closing the tab would end something the user may be waiting for: the shell runs and is not
@@ -560,7 +560,7 @@ internal class VtSession(
      * The grid changed: the terminal reflows, the console's foreground group gets SIGWINCH, and a
      * program that asked for in-band size reports (mode 2048) gets one.
      */
-    fun resize(cols: Int, rows: Int, cellWidth: Int, cellHeight: Int) {
+    override fun resize(cols: Int, rows: Int, cellWidth: Int, cellHeight: Int) {
         if (tab == 0L) return
         if (cols == this.cols && rows == this.rows && cellWidth == this.cellWidth && cellHeight == this.cellHeight) return
         this.cols = cols
@@ -574,7 +574,7 @@ internal class VtSession(
     }
 
     /** Input for the program, written on the tab's writer thread; dropped once the shell exited. */
-    fun write(data: ByteArray) = write(data, null)
+    override fun write(data: ByteArray) = write(data, null)
 
     private fun write(data: ByteArray, clipboardToken: ClipboardReads.Token?) {
         val w = writer ?: return
