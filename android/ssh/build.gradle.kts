@@ -65,8 +65,6 @@ android {
         disable += "InvalidPackage"
         disable += "MissingClass"
         disable += "UnusedResources"
-        textReport = true
-        textOutput = file("$buildDir/reports/lint-results-debug.txt")
         informational += listOf(
             "GradleDependency",
             "AndroidGradlePluginVersion",
@@ -91,17 +89,6 @@ dependencies {
     implementation(libs.bouncycastle.prov)
     implementation(libs.bouncycastle.pkix)
     implementation(libs.slf4j.nop)
-}
-
-/** The lint task writes its text report here; print it even when lint fails the build. */
-val printSshLintReport = tasks.register("printSshLintReport") {
-    doLast {
-        val report = file("$buildDir/reports/lint-results-debug.txt")
-        if (report.isFile) println(report.readText())
-    }
-}
-tasks.configureEach {
-    if (name == "lintDebug") finalizedBy(printSshLintReport)
 }
 
 androidComponents {
