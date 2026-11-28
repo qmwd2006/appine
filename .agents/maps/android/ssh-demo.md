@@ -87,7 +87,8 @@ Shared terminal internals remain with `android/terminal`, `android/vtview`, `and
   shell (backgrounding alone keeps it until the system destroys the activity). -R listens on
   `127.0.0.1` only, and a server may reject `tcpip-forward`.
 - `sshj` references optional GSS classes absent on Android; the module disables lint
-  `InvalidPackage` (plus `UnusedResources`/`BouncyCastle`) and never selects GSS auth.
+  `InvalidPackage` and `MissingClass` for them (plus `UnusedResources`) and never selects GSS
+  auth. There is no `BouncyCastle` lint id.
 
 ## Confirmed bugs / technical debt
 

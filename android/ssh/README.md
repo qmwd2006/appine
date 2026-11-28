@@ -41,7 +41,8 @@ a product would extract a terminal-only library and drop them.
 - Remote forwarding listens on `127.0.0.1` only; a server may reject `tcpip-forward`.
 - No SFTP/SCP, no dynamic SOCKS (-D), no agent forwarding.
 - `sshj` references optional GSS classes absent on Android; the demo disables lint's
-  `InvalidPackage` and never calls GSS auth. The BouncyCastle provider is used for modern keys.
+  `InvalidPackage` and `MissingClass` checks for them and never calls GSS auth. The BouncyCastle
+  provider is used for modern keys.
 - The terminal UI and native bindings are copied from `android/app` for now, so changes must be
   mirrored until a shared `terminal` library is extracted.
 

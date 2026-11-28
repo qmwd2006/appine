@@ -60,11 +60,13 @@ android {
 
     lint {
         // sshj references optional GSS classes Android does not ship; the demo uses password/key
-        // auth only. Everything else stays an error.
+        // auth only. Everything else stays an error. BouncyCastle is not a lint issue id.
         warningsAsErrors = true
         disable += "InvalidPackage"
+        disable += "MissingClass"
         disable += "UnusedResources"
-        disable += "BouncyCastle"
+        textReport = true
+        textOutput = "stdout"
         informational += listOf(
             "GradleDependency",
             "AndroidGradlePluginVersion",
