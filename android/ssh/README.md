@@ -12,7 +12,7 @@ instead of Appine's guest kernel. It is a demo, not a product.
   with close/fade and slide animations, rolling numbers and auto-reveal; output in a non-current
   tab shows Appine's indeterminate progress sweep in that tab's indicator place, at 0.8× the
   selected underline's height (at least one pixel); the current tab keeps only its underline.
-  Output is recorded for 10 s, and selecting a tab clears its background mark
+  Output is held for 1 s after it stops, and selecting a tab clears its background mark
 - A Termux-style extra keys row (Esc/Tab/Ctrl/Alt/Shift, arrows, Home/End, symbols and function pages)
 - Multi-hop: a host's `Jump hosts` are saved host names, in order; each hop uses its own credentials
 - Port forwards: per host, one rule per line
