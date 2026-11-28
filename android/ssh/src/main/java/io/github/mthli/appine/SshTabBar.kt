@@ -294,7 +294,7 @@ internal class SshTabBar(context: Context, private val target: Target) : LinearL
         const val OUTPUT_HOLD_MS = 10_000L
         const val SWEEP_MS = 1200L
         const val SWEEP_WIDTH = 0.25f
-        const val SWEEP_HEIGHT_FACTOR = 0.6f
+        const val SWEEP_HEIGHT_FACTOR = 0.8f
         const val TRACK_ALPHA = 77
 
         val STANDARD = PathInterpolator(0.2f, 0f, 0f, 1f)

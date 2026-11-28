@@ -10,7 +10,7 @@ instead of Appine's guest kernel. It is a demo, not a product.
 - Multiple SSH tabs in one activity; Appine-style 32 dp numbered tab bar with tab list, close,
   new-tab, host (@) and overflow actions; selected tab uses the app's short underline indicator,
   with close/fade and slide animations, rolling numbers and auto-reveal; output in a non-current
-  tab shows Appine's indeterminate progress sweep in that tab's indicator place, at 0.6× the
+  tab shows Appine's indeterminate progress sweep in that tab's indicator place, at 0.8× the
   selected underline's height (at least one pixel); the current tab keeps only its underline.
   Output is recorded for 10 s, and selecting a tab clears its background mark
 - A Termux-style extra keys row (Esc/Tab/Ctrl/Alt/Shift, arrows, Home/End, symbols and function pages)
