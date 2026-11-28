@@ -138,3 +138,10 @@ jobs:
         with:
           name: appine-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      # The demo is an independent application module; `assembleDebug` above builds it too.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ssh-demo-debug-apk
+          path: android/ssh/build/outputs/apk/debug/ssh-debug.apk
+          if-no-files-found: error
