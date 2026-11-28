@@ -152,18 +152,23 @@ internal class SshTabBar(context: Context, private val target: Target) : LinearL
         for ((id, view) in views) {
             if (view.parent === row) oldLefts[id] = view.left
         }
-        val added = mutableSetOf<Long>()
         entries.forEachIndexed { index, entry ->
             val view = views[entry.id]
             if (view == null) {
                 views[entry.id] = tab(entry.id, index, entry.title, entry.id == current)
-                added += entry.id
             } else {
                 update(view, index, entry.title, entry.id == current)
             }
         }
         row.removeAllViews()
         entries.forEach { row.addView(views.getValue(it.id)) }
+        entries.forEach { entry ->
+            views[entry.id]?.apply {
+                alpha = 1f
+                scaleX = 1f
+                scaleY = 1f
+            }
+        }
         currentId = current
         currentTab = current?.let { views[it] }
         if (current != null && previousId != null && previousId != current) {
@@ -171,38 +176,19 @@ internal class SshTabBar(context: Context, private val target: Target) : LinearL
             scheduleClear()
         }
         row.invalidate()
-        for (id in added) {
-            views[id]?.apply {
-                alpha = 0f
-                scaleX = ENTER_SCALE
-                scaleY = ENTER_SCALE
-                animate()
-                    .alpha(1f)
-                    .scaleX(1f)
-                    .scaleY(1f)
-                    .setDuration(ENTER_MS)
-                    .setInterpolator(STANDARD)
-                    .start()
-            }
-        }
         row.post {
             entries.forEach { entry ->
                 val view = views[entry.id] ?: return@forEach
-                if (entry.id in added) return@forEach
                 val old = oldLefts[entry.id] ?: return@forEach
                 val anim = view.animate()
                 anim.cancel()
-                val entering = view.alpha < 1f || view.scaleX < 1f || view.scaleY < 1f
-                if (entering) anim.alpha(1f).scaleX(1f).scaleY(1f)
                 val shift = old - view.left
                 if (shift == 0) {
                     view.translationX = 0f
                 } else {
                     view.translationX = shift.toFloat()
                     anim.translationX(0f)
-                }
-                if (entering || shift != 0) {
-                    anim.setDuration(if (entering) ENTER_MS else SLIDE_MS)
+                        .setDuration(SLIDE_MS)
                         .setInterpolator(STANDARD)
                         .start()
                 }
@@ -240,7 +226,7 @@ internal class SshTabBar(context: Context, private val target: Target) : LinearL
 
     private fun drawOutputSweep(canvas: Canvas, tab: TabNumber, now: Long) {
         if (!ExtraKeysView.indicatorBounds(row, tab, tab.translationX, pulseBounds)) return
-        val shown = (tab.alpha * 255).toInt().coerceIn(0, 255)
+        val shown = 255
         pulsePaint.alpha = shown
         trackPaint.color = ColorUtils.setAlphaComponent(pulsePaint.color, TRACK_ALPHA)
         trackPaint.alpha = shown
@@ -304,9 +290,7 @@ internal class SshTabBar(context: Context, private val target: Target) : LinearL
 
         const val SLIDE_MS = 200L
         const val LEAVE_MS = 150L
-        const val ENTER_MS = 180L
         const val LEAVE_SCALE = 0.6f
-        const val ENTER_SCALE = 0.8f
         const val OUTPUT_HOLD_MS = 10_000L
         const val SWEEP_MS = 1200L
         const val SWEEP_WIDTH = 0.25f
