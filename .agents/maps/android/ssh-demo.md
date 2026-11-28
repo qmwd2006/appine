@@ -58,7 +58,7 @@ Shared terminal internals remain with `android/terminal`, `android/vtview`, `and
   `SshTerminalActivity.EXTRA_HOST` (host id).
 - Native: `VtNative.createStandalone(cols, rows, cw, ch)` registers a tab with machine/console 0;
   `VtNative.feed(tab, bytes)` writes host output and returns the terminal's reply bytes. Both are
-  in Appine's existing `libappine.so` under the `io.github.mthli.appine.VtNative` JNI names.
+  in the terminal-only `libappine_ssh.so` under the `io.github.mthli.appine.VtNative` JNI names.
 
 ## Data flow / lifecycle
 
@@ -84,8 +84,9 @@ Shared terminal internals remain with `android/terminal`, `android/vtview`, `and
 - The Kotlin package stays `io.github.mthli.appine` (not the namespace/applicationId `.ssh`) so the
   copied `VtNative` declaration names match the existing `Java_io_github_mthli_appine_VtNative_*`
   exports. Only `R` moves to `io.github.mthli.appine.ssh.R`.
-- The module builds the existing `appine-android` crate and links `libappine.so`; the shared library
-  still contains the guest kernel and Venus code.
+- The module builds `hosts/android-ssh`, which includes `hosts/android/src/vt.rs` with the
+  `terminal-only` cfg and compiles `vt.c` + libghostty-vt; it links no appine-kernel, SQLite or
+  Venus code, and loads as `libappine_ssh.so`.
 - `createStandalone` uses machine/console 0. Shell integration, `print`, `restore`, `pump` and
   clipboard effects do not run for it; `feed` returns terminal replies but discards effects.
 - The copied `VtView` has no `Privacy` gate; `TerminalUi.showPrivate()` is a no-op, while the
@@ -109,14 +110,10 @@ Shared terminal internals remain with `android/terminal`, `android/vtview`, `and
 
 ## Confirmed bugs / technical debt
 
-- [ ] CI's `assembleDebug` should build `:ssh`, but the workflow's artifact upload still names only
-  Appine's APK; the SSH demo has no separate artifact and no CI result has confirmed its build yet.
 - [ ] No device-level verification of password/key auth, TOFU, jumps, -L/-R, resize, DA/OSC replies,
   vim/tmux or CJK.
 - [ ] The terminal UI is copied from `android/app`; every shared UI change needs a manual mirror
-  until a `terminal` library is extracted.
-- [ ] The APK carries the unused guest kernel and Venus decoder; a terminal-only native library
-  would shrink it.
+  until a shared `terminal` library is extracted.
 - [ ] Demo has no foreground service/reconnect/keepalive, SFTP/SCP, SOCKS (-D) or agent forwarding.
 - [ ] The map is static; no independent full mapping has been run for the new module.
 

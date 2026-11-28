@@ -20,6 +20,8 @@ libc.workspace = true
 cc.workspace = true
 
 [features]
+# Compile vt.rs's terminal subset without appine-kernel/console code (the SSH demo crate).
+terminal-only = []
 # See appine-kernel's features of the same names; app/build.gradle.kts enables them in the debug app
 test-hooks = ["appine-kernel/test-hooks"]
 borrow-check = ["appine-kernel/borrow-check"]

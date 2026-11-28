@@ -5,6 +5,7 @@ members = [
     "core/hal",
     "core/kernel",
     "hosts/android",
+    "hosts/android-ssh",
     "hosts/cli",
     "tests/bench",
     "tests/lockstep",

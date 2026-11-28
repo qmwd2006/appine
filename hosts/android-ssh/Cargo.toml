@@ -1,0 +1,23 @@
+[package]
+name = "appine-android-ssh"
+description = "Terminal-only JNI library for the standalone SSH demo"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "appine_ssh"
+crate-type = ["cdylib"]
+
+[dependencies]
+jni = "0.21.1"
+
+[build-dependencies]
+cc.workspace = true
+
+[features]
+# The copied vt.rs compiles its terminal subset without appine-kernel or console I/O.
+default = ["terminal-only"]
+terminal-only = []

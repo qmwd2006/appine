@@ -35,12 +35,15 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard, Once, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
+#[cfg(not(feature = "terminal-only"))]
 use appine_kernel::{ConsoleForeground, ConsoleForegroundKey, Machine};
 use jni::JNIEnv;
 use jni::objects::{JByteArray, JClass, JObject, JString, JValue};
 use jni::sys::{jboolean, jbyteArray, jfloat, jint, jintArray, jlong, jobject, jstring};
 
-use super::{machine, string, throw};
+#[cfg(not(feature = "terminal-only"))]
+use super::machine;
+use super::{string, throw};
 
 #[repr(C)]
 struct AppineVt {
@@ -98,6 +101,7 @@ const PROMPT_ASH: i32 = 2;
 /// Bounded follow-up probe delays after a shell without preexec leaves its prompt or echoes a
 /// newline while its foreground group is still the shell, catching silent commands (e.g. `sleep`)
 /// once `fork`+`tcsetpgrp`+`execve` settle without polling idle tabs.
+#[cfg(not(feature = "terminal-only"))]
 const FG_PROBE_DELAYS: [Duration; 3] = [
     Duration::from_millis(15),
     Duration::from_millis(35),
@@ -277,6 +281,7 @@ struct Term(*mut AppineVt, Option<String>);
 unsafe impl Send for Term {}
 
 impl Term {
+    #[cfg(not(feature = "terminal-only"))]
     fn prompt_state(&self) -> PromptState {
         unsafe {
             PromptState {
@@ -593,7 +598,9 @@ struct Tab {
     /// This tab's handle in [`TABS`], by which a compression pass is scheduled.
     id: jlong,
     /// The kernel's handle in the crate root's table ([`machine`]).
+    #[cfg(not(feature = "terminal-only"))]
     machine: jlong,
+    #[cfg(not(feature = "terminal-only"))]
     console: u32,
     term: Mutex<Term>,
     /// Separate from `term` so row encoding and deferred style work run without holding the
@@ -607,6 +614,7 @@ struct Tab {
 impl Tab {
     /// Writes input to the console of `m` (this tab's kernel) until all of it is taken; false once
     /// the console is gone.
+    #[cfg(not(feature = "terminal-only"))]
     fn write(&self, m: &Machine, mut data: &[u8]) -> bool {
         while !data.is_empty() {
             match m.write_console(self.console, data) {
@@ -627,6 +635,7 @@ impl Tab {
     }
 
     /// The kernel, for the duration of one call; None once it is stopped.
+    #[cfg(not(feature = "terminal-only"))]
     fn machine(&self) -> Option<Arc<Machine>> {
         machine(self.machine)
     }
@@ -679,6 +688,7 @@ static TABS: Mutex<BTreeMap<jlong, Arc<Tab>>> = Mutex::new(BTreeMap::new());
 static NEXT_TAB: AtomicI64 = AtomicI64::new(1);
 
 /// Creates the terminal of an open console; returns the tab handle.
+#[cfg(not(feature = "terminal-only"))]
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_io_github_mthli_appine_VtNative_create<'l>(
     mut env: JNIEnv<'l>,
@@ -714,6 +724,7 @@ pub extern "system" fn Java_io_github_mthli_appine_VtNative_create<'l>(
 /// cannot be decoded.
 ///
 /// [`snapshot`]: Java_io_github_mthli_appine_VtNative_snapshot
+#[cfg(not(feature = "terminal-only"))]
 #[unsafe(no_mangle)]
 #[allow(clippy::too_many_arguments)]
 pub extern "system" fn Java_io_github_mthli_appine_VtNative_restore<'l>(
@@ -746,6 +757,7 @@ pub extern "system" fn Java_io_github_mthli_appine_VtNative_restore<'l>(
 
 /// Registers a new terminal of kernel `machine`'s `console` in [`TABS`]; returns its handle, or
 /// None when the render state cannot be allocated (freeing `raw`).
+#[cfg(not(feature = "terminal-only"))]
 fn register(machine: jlong, console: jint, raw: *mut AppineVt) -> Option<jlong> {
     let term = Term(raw, None);
     let render_raw = unsafe { appine_vt_render_new() };
@@ -778,7 +790,9 @@ fn register_free(raw: *mut AppineVt) -> Option<jlong> {
     let id = NEXT_TAB.fetch_add(1, Ordering::Relaxed);
     let tab = Tab {
         id,
+        #[cfg(not(feature = "terminal-only"))]
         machine: 0,
+        #[cfg(not(feature = "terminal-only"))]
         console: 0,
         term: Mutex::new(Term(raw, None)),
         render: Mutex::new(Render(render_raw)),
@@ -899,6 +913,7 @@ pub extern "system" fn Java_io_github_mthli_appine_VtNative_print<'l>(
 /// Sanitizes a foreground process command line (falling back to `comm`) for use as a fallback tab
 /// title: replaces control characters with `?` and truncates cleanly at 256 bytes. Returns `None`
 /// for Appine's own `login.sh` startup wrapper.
+#[cfg(not(feature = "terminal-only"))]
 fn sanitize_fg_title(fg: &ConsoleForeground) -> Option<String> {
     if fg
         .cmdline
@@ -928,12 +943,14 @@ fn sanitize_fg_title(fg: &ConsoleForeground) -> Option<String> {
     (!out.is_empty()).then_some(out)
 }
 
+#[cfg(not(feature = "terminal-only"))]
 struct PromptState {
     at_prompt: bool,
     alternate: bool,
     mode: i32,
 }
 
+#[cfg(not(feature = "terminal-only"))]
 impl PromptState {
     fn idle_shell(&self, fg: &ConsoleForeground) -> bool {
         !self.alternate
@@ -943,6 +960,7 @@ impl PromptState {
 }
 
 /// A pump iteration after feeding console output, or after a probe timeout (no effects).
+#[cfg(not(feature = "terminal-only"))]
 struct PumpRead {
     prompt: PromptState,
     effects: Option<Effects>,
@@ -950,6 +968,7 @@ struct PumpRead {
     foreground_newline: bool,
 }
 
+#[cfg(not(feature = "terminal-only"))]
 struct FallbackTracker {
     command: Option<(i32, Instant)>,
     explicit_title: bool,
@@ -957,6 +976,7 @@ struct FallbackTracker {
     probe_step: usize,
 }
 
+#[cfg(not(feature = "terminal-only"))]
 #[derive(Default)]
 struct FallbackUpdate {
     // None keeps the current title. Some(None) clears it.
@@ -964,6 +984,7 @@ struct FallbackUpdate {
     finished_ms: Option<u64>,
 }
 
+#[cfg(not(feature = "terminal-only"))]
 impl FallbackTracker {
     fn new() -> Self {
         Self {
@@ -1032,11 +1053,13 @@ impl FallbackTracker {
 
 /// Caches the console's [`ConsoleForeground`] by its lightweight [`ConsoleForegroundKey`] across
 /// pump reads so steady-state output skips repeated BKL acquisitions and guest `mm.args` reads.
+#[cfg(not(feature = "terminal-only"))]
 struct FgCache {
     cached: Option<(ConsoleForegroundKey, ConsoleForeground)>,
     transient: Option<ConsoleForeground>,
 }
 
+#[cfg(not(feature = "terminal-only"))]
 impl FgCache {
     fn new() -> Self {
         Self {
@@ -1099,6 +1122,7 @@ impl FgCache {
 /// vt.c expires transient reports at a command end or primary prompt. The foreground group
 /// supplies a fallback for shells without marks (progress/status expiry, command titles, busy
 /// state and command-completion timing) and for busybox ash's missing preexec command titles.
+#[cfg(not(feature = "terminal-only"))]
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_io_github_mthli_appine_VtNative_pump<'l>(
     mut env: JNIEnv<'l>,
@@ -1243,6 +1267,7 @@ pub extern "system" fn Java_io_github_mthli_appine_VtNative_atPrompt<'l>(
 /// Whether closing the tab would interrupt a running command: false at an OSC 133 prompt, or (for
 /// unmarked shells and busybox ash whose PS1 lost its marks) when the primary screen's foreground
 /// process is an interactive shell waiting for input.
+#[cfg(not(feature = "terminal-only"))]
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_io_github_mthli_appine_VtNative_busy<'l>(
     _: JNIEnv<'l>,
@@ -1362,6 +1387,7 @@ pub extern "system" fn Java_io_github_mthli_appine_VtNative_image<'l>(
 /// the pump notes it at every read, and the view asks again while it shows the lock, since a
 /// program may turn echo back on without printing anything after (sudo prints its line break
 /// first). False when the tab or its console is gone.
+#[cfg(not(feature = "terminal-only"))]
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_io_github_mthli_appine_VtNative_passwordInput<'l>(
     _: JNIEnv<'l>,
@@ -1377,6 +1403,22 @@ pub extern "system" fn Java_io_github_mthli_appine_VtNative_passwordInput<'l>(
             .is_some_and(|m| m.console_password_input(tab.console).unwrap_or(false));
         unsafe { appine_vt_set_password_input(tab.term().0, password) };
         password as jboolean
+    })
+}
+
+/// Standalone terminals have no console echoing policy: the demo never reads a password.
+#[cfg(feature = "terminal-only")]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_io_github_mthli_appine_VtNative_passwordInput<'l>(
+    _: JNIEnv<'l>,
+    _: JClass<'l>,
+    handle: jlong,
+) -> jboolean {
+    guarded!("VtNative.passwordInput", 0, {
+        if let Some(tab) = tab(handle) {
+            unsafe { appine_vt_set_password_input(tab.term().0, false) };
+        }
+        0
     })
 }
 
@@ -1404,6 +1446,7 @@ pub extern "system" fn Java_io_github_mthli_appine_VtNative_resize<'l>(
             unsafe { appine_vt_resize(term.0, cols, rows, cw, ch) };
             term.take_replies()
         };
+        #[cfg(not(feature = "terminal-only"))]
         if let Some(m) = tab.machine() {
             let _ = m.resize_console(tab.console, rows, cols);
         }

@@ -9,7 +9,7 @@ import java.nio.ByteBuffer
  */
 internal object VtNative {
     init {
-        System.loadLibrary("appine")
+        System.loadLibrary("appine_ssh")
     }
 
     /** Creates the terminal of an open [console] of [machine]; returns the tab handle. */

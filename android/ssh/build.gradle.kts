@@ -141,7 +141,7 @@ abstract class CargoNdkTask : DefaultTask() {
             args(
                 "ndk", "-t", "arm64-v8a", "--platform", "30",
                 "-o", outputDir.get().asFile.path,
-                "build", "-p", "appine-android", "--profile", "release",
+                "build", "-p", "appine-android-ssh", "--profile", "release",
             )
             environment("ANDROID_NDK_HOME", ndkDirectory.get())
             environment("ANDROID_NDK_ROOT", ndkDirectory.get())

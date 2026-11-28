@@ -35,9 +35,9 @@ cd android
 ./gradlew :ssh:assembleDebug
 ```
 
-The `:ssh:buildRust<Variant>` task builds `hosts/android`'s `libappine.so` with cargo-ndk, reusing
-the existing native crate. The library still contains the unused guest kernel and Venus decoder;
-a product would extract a terminal-only library and drop them.
+The `:ssh:buildRust<Variant>` task builds `hosts/android-ssh`'s `libappine_ssh.so` with cargo-ndk.
+That crate includes `hosts/android/src/vt.rs` under its `terminal-only` cfg and compiles `vt.c` +
+libghostty-vt, without the guest kernel, SQLite or Venus decoder.
 
 ## Limits (demo)
 
