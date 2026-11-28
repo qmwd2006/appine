@@ -34,8 +34,9 @@ a product would extract a terminal-only library and drop them.
 
 ## Limits (demo)
 
-- The connection lives in `SshTerminalActivity`: backgrounding the app or a process kill closes
-  it. A product needs a foreground service, reconnect/backoff and keepalive.
+- The connection lives in `SshTerminalActivity`: finishing/destroying it or a process kill closes
+  the shell; backgrounding alone keeps it until the system destroys the activity. A product needs a
+  foreground service, reconnect/backoff and keepalive.
 - Host key trust is TOFU and records the fingerprint without a confirmation UI.
 - Remote forwarding listens on `127.0.0.1` only; a server may reject `tcpip-forward`.
 - No SFTP/SCP, no dynamic SOCKS (-D), no agent forwarding.

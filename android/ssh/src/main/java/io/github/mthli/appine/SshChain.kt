@@ -105,14 +105,14 @@ internal class SshChain(private val context: Context, private val target: SshHos
 
     private fun authenticate(client: SSHClient, hop: SshHost) {
         val key = SshSecretStore.get(context, hop.id, "key")
-        if (!key.isNullOrBlank()) {
+        if (key != null && key.isNotBlank()) {
             val file = File(context.cacheDir, "demo-key-${hop.id}")
             try {
                 file.writeText(key)
                 file.setReadable(false, false)
                 file.setReadable(true, true)
                 val passphrase = SshSecretStore.get(context, hop.id, "passphrase")
-                val provider = if (passphrase.isNullOrEmpty()) {
+                val provider = if (passphrase == null || passphrase.isEmpty()) {
                     client.loadKeys(file.path)
                 } else {
                     client.loadKeys(file.path, passphrase)
@@ -124,7 +124,7 @@ internal class SshChain(private val context: Context, private val target: SshHos
             return
         }
         val password = SshSecretStore.get(context, hop.id, "password")
-        if (password.isNullOrEmpty()) throw IOException("no credentials for ${hop.name}")
+        if (password == null || password.isEmpty()) throw IOException("no credentials for ${hop.name}")
         client.authPassword(hop.user, password)
     }
 

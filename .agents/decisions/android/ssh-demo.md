@@ -20,8 +20,8 @@
   with its own `TerminalSession` and `SshSession`.
 - Alternatives: make `VtView` public from a library; duplicate the view around a new class; pass
   raw callbacks instead of an interface.
-- Tradeoffs: the SSH copy omits `Privacy`, clipboard paste/copy and the service; the UI source is
-  duplicated until a `terminal` library exists.
+- Tradeoffs: the SSH copy omits `Privacy` and the service while keeping direct clipboard
+  copy/paste; the UI source is duplicated until a `terminal` library exists.
 - Risks: a fix to one `VtView` can miss the other; copied resources can diverge.
 
 ## D3: standalone native terminal entry points
@@ -68,5 +68,6 @@
 - Context: Appine's service owns kernel sessions; the demo has no service and must stay small.
 - Decision: `SshTerminalActivity` owns the `SshChain`/`SshSession`; `onDestroy` closes them.
 - Alternatives: a foreground service; a bound service; a process-wide singleton.
-- Tradeoffs: backgrounding or process death closes the shell; no reconnect.
+- Tradeoffs: finishing/destroying the activity or a process kill closes the shell; backgrounding
+  may keep it until the system reclaims the activity; no reconnect.
 - Risks: long-running commands die with the activity; a product needs a service and keepalive.

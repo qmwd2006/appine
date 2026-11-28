@@ -77,13 +77,15 @@ Shared terminal internals remain with `android/terminal`, `android/vtview`, `and
   still contains the guest kernel and Venus code.
 - `createStandalone` uses machine/console 0. Shell integration, `print`, `restore`, `pump` and
   clipboard effects do not run for it; `feed` returns terminal replies but discards effects.
-- The copied `VtView` has no `Privacy` gate; `TerminalUi.showPrivate()` is a no-op. Clipboard
-  paste/copy code was removed from the demo copy.
+- The copied `VtView` has no `Privacy` gate; `TerminalUi.showPrivate()` is a no-op, while the
+  clipboard menu still uses the system `ClipboardManager` directly. Appine's file-import/provider
+  paths were not copied.
 - Jump hosts are resolved by display name at connect time, so renaming a jump host changes what a
   downstream profile means. Cycles are rejected by the editor, not by the chain.
 - Host keys are TOFU per host id; forgetting a key removes the record but leaves profiles/secrets.
-- The connection is activity-owned; rotating/backgrounding/killing the process closes the shell.
-  -R listens on `127.0.0.1` only, and a server may reject `tcpip-forward`.
+- The connection is activity-owned; finishing/destroying the activity or a process kill closes the
+  shell (backgrounding alone keeps it until the system destroys the activity). -R listens on
+  `127.0.0.1` only, and a server may reject `tcpip-forward`.
 - `sshj` references optional GSS classes absent on Android; the module disables lint
   `InvalidPackage` (plus `UnusedResources`/`BouncyCastle`) and never selects GSS auth.
 
