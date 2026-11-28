@@ -255,7 +255,7 @@ internal class SshTabBar(context: Context, private val target: Target) : LinearL
         row.removeCallbacks(clearOutputs)
         val now = SystemClock.uptimeMillis()
         val next = outputs.values.minOfOrNull { it.until } ?: return
-        row.postDelayed(clearOutputs, (next - now).coerceAtLeast(16))
+        row.postDelayed(clearOutputs, (next - now).coerceAtLeast(16L))
     }
 
     /** Brings [id] into the middle of the visible row when it is off screen. */
