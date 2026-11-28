@@ -7,6 +7,8 @@ instead of Appine's guest kernel. It is a demo, not a product.
 - applicationId: `io.github.mthli.appine.ssh` (installs beside Appine)
 - Backend: [sshj](https://github.com/hierynomus/sshj) 0.38.0, password or private-key auth
 - Host profiles, Keystore-encrypted credentials, TOFU host keys
+- Multiple SSH tabs in one activity; numbered tab bar with tab list, close, new-tab and overflow
+- A Termux-style extra keys row (Esc/Tab/Ctrl/Alt/Shift, arrows, Home/End, symbols and function pages)
 - Multi-hop: a host's `Jump hosts` are saved host names, in order; each hop uses its own credentials
 - Port forwards: per host, one rule per line
   - `L listenPort host port` — local forward: Android listens on `127.0.0.1:listenPort`
@@ -48,8 +50,9 @@ a product would extract a terminal-only library and drop them.
 - Android's built-in `BC` provider lacks X25519; the demo replaces it with bcprov 1.75 in-process
   before connecting so sshj's curve25519-sha256 works. This affects all JCA users in the demo
   process.
-- The terminal UI and native bindings are copied from `android/app` for now, so changes must be
-  mirrored until a shared `terminal` library is extracted.
+- The terminal UI, extra keys and tab bar are copies/adaptations from `android/app`; the tab bar
+  drops the import/browser actions and animations, so changes must be mirrored until a shared
+  `terminal` library is extracted.
 
 ## License
 

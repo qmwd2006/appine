@@ -21,7 +21,10 @@ terminal byte stream from an sshj shell. It owns:
 - the terminal pump: feed host bytes into the standalone native terminal, return the terminal's
   replies to the shell, and forward input/resizes (`SshSession.kt`);
 - the host manager screen and the SSH terminal activity (`SshDemoActivity.kt`,
-  `SshTerminalActivity.kt`);
+  `SshTerminalActivity.kt`); the terminal activity owns multiple `Tab`s, each with its own chain,
+  native tab and `SshSession`;
+- a simplified tab bar (`SshTabBar.kt`) and a copy of the app's extra-keys row
+  (`ExtraKeysView.kt`), wired to the active terminal session;
 - a copy of the terminal UI and native bindings (`VtView`, `VtRenderer`, `VtScreen`, `VtFrame`,
   `VtImages`, `VtGlyphs`, `VtKeys`, `VtNative`, `TerminalUi`, `TerminalSession`), resources,
   fonts and the demo `README.md`.
@@ -42,7 +45,10 @@ Shared terminal internals remain with `android/terminal`, `android/vtview`, `and
 | `SshChain` | Owns one `SSHClient` per hop plus the direct-tcpip tunnels between them, the last `Session.Shell`, local forwarders (server `127.0.0.1:port`), remote forwarders and relay sockets. `close()` shuts them down in reverse. |
 | `SshSession` | Implements `TerminalSession`; drains `Session.Shell` input on a pump thread, feeds `VtNative`, writes replies, and coalesces input/resize writes on a single writer thread. |
 | `SshDemoActivity` | List + add/edit form; validates required fields, ports, forward syntax, jump existence, duplicate names and jump cycles; stores/clears secrets; can forget a host key. |
-| `SshTerminalActivity` | Builds the `VtView`, connects `SshChain` off the main thread, creates the standalone native tab, starts `SshSession` and the forwards, and tears them down in `onDestroy`. |
+| `SshTerminalActivity` | Builds the tab bar, `VtView`, status and `ExtraKeysView`; owns a list of `Tab`s, connects each `SshChain` off the main thread, creates each standalone native tab, starts each `SshSession`/forwards, switches the attached session, and tears all tabs down in `onDestroy`. |
+| `Tab` (inner) | One host in the activity: its chain, `SshSession`, tab title and connection status. |
+| `SshTabBar` | Simplified numbered tab row: `⧉` list, tab selection, `×` close, `+` new host, `⋮` reconnect/hosts/close menu. No animations/import/browser. |
+| `ExtraKeysView` | Copied Termux-style key grid; its `Target` sends key/text to the active `VtView` and notices through a toast. |
 
 ## Public entry points
 
@@ -65,8 +71,11 @@ Shared terminal internals remain with `android/terminal`, `android/vtview`, `and
 4. `VtNative.createStandalone` makes the native tab. `SshSession.startPump` reads shell bytes,
    calls `VtNative.feed`, writes replies back, and posts a redraw. Input goes through the single
    writer; grid changes call `VtNative.resize` and `Shell.changeWindowDimensions`.
-5. `onDestroy` closes the session (writer/pump, native tab, chain) and forwards/clients/sockets in
-   reverse order.
+5. Each `+` adds a `Tab`, connects it independently and shows its number in `SshTabBar`; selecting
+   a tab attaches its `SshSession` to the one `VtView`. Extra keys call `VtView.press`/`type` with
+   `ExtraKeysView`'s one-shot modifiers; `×` closes the current tab and switches to a neighbor.
+6. `onDestroy` closes every session (writer/pump, native tab, chain) and forwards/clients/sockets
+   in reverse order.
 
 ## Invariants and gotchas
 

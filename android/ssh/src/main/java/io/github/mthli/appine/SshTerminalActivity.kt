@@ -10,6 +10,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
+import android.widget.PopupMenu
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -17,9 +18,11 @@ import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import net.schmizz.sshj.connection.channel.direct.Session
 import kotlin.concurrent.thread
 
-/** The demo's terminal: connects the saved host (through its jumps) and shows the SSH shell. */
+/** The demo's terminal: one or more saved hosts, each in its own SSH shell and native tab. */
 class SshTerminalActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_HOST = "host"
@@ -29,11 +32,20 @@ class SshTerminalActivity : AppCompatActivity() {
         private const val CELL_HEIGHT = 16
     }
 
-    private var chain: SshChain? = null
-    private var session: SshSession? = null
-    private var currentHost: SshHost? = null
+    private val tabs = mutableListOf<Tab>()
+    private var current: Tab? = null
     private lateinit var status: TextView
     private lateinit var terminal: VtView
+    private lateinit var tabBar: SshTabBar
+    private lateinit var extraKeys: ExtraKeysView
+
+    /** One saved host in this activity: its chain, native terminal/session, title and status. */
+    private inner class Tab(val host: SshHost) {
+        var chain: SshChain? = null
+        var session: SshSession? = null
+        var title: String = host.name
+        var state: String = getString(R.string.ssh_demo_connecting)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,18 +60,19 @@ class SshTerminalActivity : AppCompatActivity() {
             finish()
             return
         }
-        currentHost = host
         buildUi()
-        connect(host)
+        openTab(host)
     }
 
     private fun buildUi() {
+        tabBar = SshTabBar(this, Tabs())
         status = TextView(this).apply {
             setText(R.string.ssh_demo_connecting)
             setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant))
             gravity = Gravity.CENTER
-            setPadding(dp(8), dp(6), dp(8), dp(6))
+            setPadding(dp(8), dp(4), dp(8), dp(4))
         }
+        extraKeys = ExtraKeysView(this, Keys())
         terminal = VtView(this, Host()).apply {
             setBackgroundColor(getColor(R.color.terminal_background))
             setFontSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 12f, resources.displayMetrics))
@@ -68,8 +81,11 @@ class SshTerminalActivity : AppCompatActivity() {
         }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            setBackgroundColor(getColor(R.color.terminal_background))
+            addView(tabBar, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             addView(status, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             addView(terminal, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(extraKeys, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         setContentView(root)
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
@@ -83,91 +99,256 @@ class SshTerminalActivity : AppCompatActivity() {
         terminal.post { terminal.requestFocus() }
     }
 
-    private fun connect(host: SshHost) {
-        status.text = getString(R.string.ssh_demo_connecting)
-        val opened = SshChain(this, host)
-        chain = opened
+    private fun openTab(host: SshHost) {
+        val tab = Tab(host)
+        tabs += tab
+        selectTab(tab)
+        connect(tab)
+    }
+
+    private fun selectTab(tab: Tab) {
+        if (current === tab) {
+            renderTabs()
+            return
+        }
+        current = tab
+        terminal.attach(tab.session)
+        status.text = tab.state
+        renderTabs()
+        terminal.requestFocus()
+    }
+
+    private fun renderTabs() {
+        val index = current?.let { tabs.indexOf(it) } ?: -1
+        tabBar.render(tabs.map { it.title }, index)
+    }
+
+    private fun connect(tab: Tab) {
+        if (!tabs.contains(tab) || tab.chain != null) return
+        tab.state = getString(R.string.ssh_demo_connecting)
+        if (current === tab) status.text = tab.state
+        renderTabs()
+        val opened = SshChain(this, tab.host)
+        tab.chain = opened
         thread(isDaemon = true, name = "ssh-demo-connect") {
             try {
                 val shell = opened.connect()
-                runOnUiThread { onConnected(opened, shell) }
+                runOnUiThread { onConnected(tab, opened, shell) }
             } catch (e: Exception) {
-                runOnUiThread { onFailed(opened, e) }
+                runOnUiThread { onFailed(tab, opened, e) }
             }
         }
     }
 
-    private fun onConnected(opened: SshChain, shell: net.schmizz.sshj.connection.channel.direct.Session.Shell) {
-        if (isFinishing || isDestroyed) {
+    private fun onConnected(tab: Tab, opened: SshChain, shell: Session.Shell) {
+        if (!tabs.contains(tab) || isFinishing || isDestroyed) {
             opened.close()
             return
         }
-        val tab = VtNative.createStandalone(COLS, ROWS, CELL_WIDTH, CELL_HEIGHT)
-        if (tab == 0L) {
-            status.text = getString(R.string.ssh_demo_failed, "cannot create a terminal")
-            opened.close()
+        val handle = VtNative.createStandalone(COLS, ROWS, CELL_WIDTH, CELL_HEIGHT)
+        if (handle == 0L) {
+            onFailed(tab, opened, IllegalStateException(getString(R.string.ssh_demo_terminal_failed)))
             return
         }
-        VtNative.setTheme(tab, isLightTheme())
-        val next = SshSession(tab, shell, opened)
-        session = next
-        terminal.attach(next)
+        VtNative.setTheme(handle, isLightTheme())
+        val next = SshSession(handle, shell, opened)
+        tab.session = next
+        tab.state = getString(R.string.ssh_demo_connected)
+        if (current === tab) {
+            terminal.attach(next)
+            status.text = tab.state
+        }
+        renderTabs()
         next.startPump(
-            { title -> runOnUiThread { if (!isFinishing) status.text = title } },
-            { runOnUiThread { if (!isFinishing) status.text = getString(R.string.ssh_demo_disconnected) } },
+            onTitle = { title ->
+                runOnUiThread {
+                    if (!tabs.contains(tab)) return@runOnUiThread
+                    tab.title = title
+                    if (current === tab) status.text = tab.state
+                    renderTabs()
+                }
+            },
+            onEnd = {
+                runOnUiThread {
+                    if (!tabs.contains(tab)) return@runOnUiThread
+                    tab.state = getString(R.string.ssh_demo_disconnected)
+                    if (current === tab) status.text = tab.state
+                    renderTabs()
+                }
+            },
         )
-        status.text = getString(R.string.ssh_demo_connected)
         opened.newHostKeys.forEach {
             Toast.makeText(this, getString(R.string.ssh_demo_host_key_first, it), Toast.LENGTH_LONG).show()
         }
         thread(isDaemon = true, name = "ssh-demo-forwards") {
             try {
                 opened.startForwards()
-                val count = currentHost?.rules()?.size ?: 0
+                val count = tab.host.rules().size
                 if (count > 0) {
                     runOnUiThread {
-                        Toast.makeText(
-                            this@SshTerminalActivity,
-                            getString(R.string.ssh_demo_forwards_started),
-                            Toast.LENGTH_SHORT,
-                        ).show()
+                        if (current === tab) {
+                            Toast.makeText(
+                                this@SshTerminalActivity,
+                                getString(R.string.ssh_demo_forwards_started),
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        }
                     }
                 }
             } catch (e: Exception) {
                 runOnUiThread {
-                    Toast.makeText(
-                        this@SshTerminalActivity,
-                        getString(R.string.ssh_demo_failed, e.message ?: e.javaClass.simpleName),
-                        Toast.LENGTH_LONG,
-                    ).show()
+                    if (current === tab) {
+                        Toast.makeText(
+                            this@SshTerminalActivity,
+                            getString(R.string.ssh_demo_failed, e.message ?: e.javaClass.simpleName),
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    }
                 }
             }
         }
     }
 
-    private fun onFailed(opened: SshChain, error: Exception) {
+    private fun onFailed(tab: Tab, opened: SshChain, error: Exception) {
         val message = opened.keyError ?: error.message ?: error.javaClass.simpleName
-        status.text = getString(R.string.ssh_demo_failed, message)
+        if (tabs.contains(tab)) {
+            tab.state = getString(R.string.ssh_demo_failed, message)
+            if (current === tab) status.text = tab.state
+            renderTabs()
+        }
         opened.close()
-        if (chain === opened) chain = null
+        if (tab.chain === opened) tab.chain = null
+    }
+
+    private fun disconnect(tab: Tab) {
+        if (current === tab) terminal.attach(null)
+        tab.session?.close()
+        tab.session = null
+        tab.chain?.close()
+        tab.chain = null
+    }
+
+    private fun closeTab(tab: Tab) {
+        val index = tabs.indexOf(tab)
+        if (index < 0) return
+        val wasCurrent = current === tab
+        disconnect(tab)
+        tabs.removeAt(index)
+        if (wasCurrent) {
+            current = null
+            if (tabs.isEmpty()) {
+                finish()
+                return
+            }
+            selectTab(tabs[index.coerceAtMost(tabs.lastIndex)])
+        } else {
+            renderTabs()
+        }
+    }
+
+    private fun reconnectCurrent() {
+        val tab = current ?: return
+        disconnect(tab)
+        tab.state = getString(R.string.ssh_demo_connecting)
+        status.text = tab.state
+        renderTabs()
+        connect(tab)
+    }
+
+    private fun chooseHost() {
+        val hosts = SshHostStore.load(this)
+        if (hosts.isEmpty()) {
+            Toast.makeText(this, R.string.ssh_demo_empty, Toast.LENGTH_SHORT).show()
+            return
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.ssh_demo_hosts)
+            .setItems(hosts.map { "${it.name}  ${it.user}@${it.host}:${it.port}" }.toTypedArray()) { _, which ->
+                openTab(hosts[which])
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun listTabs() {
+        if (tabs.isEmpty()) return
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.ssh_demo_tabs)
+            .setItems(tabs.map { it.title }.toTypedArray()) { _, which ->
+                selectTab(tabs[which])
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun showMenu(anchor: View) {
+        val tab = current ?: return
+        PopupMenu(this, anchor).apply {
+            menu.add(0, 1, 0, getString(R.string.ssh_demo_reconnect))
+            menu.add(0, 2, 1, getString(R.string.ssh_demo_hosts))
+            menu.add(0, 3, 2, getString(R.string.ssh_demo_close_tab))
+            setOnMenuItemClickListener {
+                when (it.itemId) {
+                    1 -> reconnectCurrent()
+                    2 -> startActivity(Intent(this@SshTerminalActivity, SshDemoActivity::class.java))
+                    3 -> closeTab(tab)
+                }
+                true
+            }
+            show()
+        }
     }
 
     override fun onDestroy() {
-        session?.close()
-        session = null
         if (::terminal.isInitialized) terminal.attach(null)
-        chain?.close()
-        chain = null
+        tabs.toList().forEach {
+            it.session?.close()
+            it.chain?.close()
+        }
+        tabs.clear()
+        current = null
         super.onDestroy()
+    }
+
+    private inner class Tabs : SshTabBar.Target {
+        override fun listTabs() = this@SshTerminalActivity.listTabs()
+
+        override fun select(index: Int) {
+            tabs.getOrNull(index)?.let(::selectTab)
+        }
+
+        override fun closeCurrent() {
+            current?.let(::closeTab)
+        }
+
+        override fun newTab() = chooseHost()
+
+        override fun menu(anchor: View) = showMenu(anchor)
+    }
+
+    private inner class Keys : ExtraKeysView.Target {
+        override fun key(keyCode: Int) {
+            terminal.press(keyCode)
+            terminal.requestFocus()
+        }
+
+        override fun text(text: String) {
+            terminal.type(text)
+            terminal.requestFocus()
+        }
+
+        override fun notice(text: String) {
+            Toast.makeText(this@SshTerminalActivity, text, Toast.LENGTH_SHORT).show()
+        }
     }
 
     private inner class Host : VtView.Host {
         override fun onGrid(cols: Int, rows: Int, cellWidth: Int, cellHeight: Int) {
-            session?.resize(cols, rows, cellWidth, cellHeight)
+            current?.session?.resize(cols, rows, cellWidth, cellHeight)
         }
 
         override fun onInput(data: ByteArray) {
-            session?.write(data)
+            current?.session?.write(data)
         }
 
         override fun onFocus(session: TerminalSession, data: ByteArray) {
@@ -176,11 +357,11 @@ class SshTerminalActivity : AppCompatActivity() {
 
         override fun onZoom(fontPx: Int) = Unit
 
-        override val ctrl: Boolean get() = false
-        override val alt: Boolean get() = false
-        override val shift: Boolean get() = false
+        override val ctrl: Boolean get() = extraKeys.ctrl
+        override val alt: Boolean get() = extraKeys.alt
+        override val shift: Boolean get() = extraKeys.shift
 
-        override fun modifiersUsed() = Unit
+        override fun modifiersUsed() = extraKeys.modifiersUsed()
 
         override fun onLink(uri: String) {
             try {

@@ -35,4 +35,10 @@
     <string name="ssh_demo_host_key_mismatch" translatable="false">Host key changed! Expected %1$s, got %2$s</string>
     <string name="ssh_demo_forgotten" translatable="false">Host key forgotten</string>
     <string name="ssh_demo_forwards_started" translatable="false">Port forwards started</string>
+    <string name="ssh_demo_tabs" translatable="false">Tabs</string>
+    <string name="ssh_demo_close_tab" translatable="false">Close tab</string>
+    <string name="ssh_demo_new_tab" translatable="false">New tab</string>
+    <string name="ssh_demo_more" translatable="false">More</string>
+    <string name="ssh_demo_reconnect" translatable="false">Reconnect</string>
+    <string name="ssh_demo_terminal_failed" translatable="false">Cannot create a terminal.</string>
 </resources>
