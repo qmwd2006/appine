@@ -141,6 +141,11 @@ internal class SshTabBar(context: Context, private val target: Target) : LinearL
         apply(entries, current)
     }
 
+    /** Updates a tab's long-press/accessibility title without touching layout or animation. */
+    fun updateTitle(id: Long, title: String) {
+        views[id]?.contentDescription = title
+    }
+
     private fun apply(entries: List<Entry>, current: Long?) {
         val oldLefts = HashMap<Long, Int>()
         for ((id, view) in views) {

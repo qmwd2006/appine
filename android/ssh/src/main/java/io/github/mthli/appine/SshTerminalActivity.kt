@@ -171,8 +171,7 @@ class SshTerminalActivity : AppCompatActivity() {
                 runOnUiThread {
                     if (!tabs.contains(tab)) return@runOnUiThread
                     tab.title = title
-                    updateStatus(tab)
-                    renderTabs()
+                    tabBar.updateTitle(tab.id, title)
                 }
             },
             onEnd = {
