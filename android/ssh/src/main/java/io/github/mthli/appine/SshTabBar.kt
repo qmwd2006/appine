@@ -4,36 +4,54 @@ import io.github.mthli.appine.ssh.R
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Color
+import android.util.TypedValue
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.graphics.ColorUtils
 
 /**
  * The demo's tab bar: a scrolling row of numbered tabs, a fixed list button before it, and close,
- * new-tab and overflow buttons after it. It deliberately keeps the app's visual language without
- * the browser/import actions and the tab animations, which this demo does not have.
+ * new-tab and overflow buttons after it. It keeps the app's key motions without the browser/import
+ * actions: a closed tab shrinks and fades, the remaining tabs slide into their new places and roll
+ * changed numbers, new tabs fade in, and the current tab is brought into view.
  */
 @SuppressLint("ViewConstructor") // Created only in code
 internal class SshTabBar(context: Context, private val target: Target) : LinearLayout(context) {
 
+    /** A tab to draw; [id] is stable across index changes. */
+    data class Entry(val id: Long, val title: String)
+
     interface Target {
         fun listTabs()
-        fun select(index: Int)
+        fun select(id: Long)
         fun closeCurrent()
         fun newTab()
         fun menu(anchor: View)
     }
 
+    private data class Render(val entries: List<Entry>, val current: Long?)
+
     private val row = LinearLayout(context).apply { orientation = HORIZONTAL }
+
     private val scroll = HorizontalScrollView(context).apply {
         isHorizontalScrollBarEnabled = false
         addView(row, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT))
     }
+
+    /** Tabs by stable id; a closed tab stays here until its exit animation ends. */
+    private val views = LinkedHashMap<Long, TabNumber>()
+
+    private var pending: Render? = null
+    private var closing = false
 
     init {
         orientation = HORIZONTAL
@@ -47,27 +65,135 @@ internal class SshTabBar(context: Context, private val target: Target) : LinearL
         addView(button("⋮", R.string.ssh_demo_more) { target.menu(it) })
     }
 
-    /** Replaces the numbered tabs; [current] is an index into [titles], or -1. */
-    fun render(titles: List<String>, current: Int) {
+    /** Shows [entries] in order; [current] is the selected id, or null. */
+    fun render(entries: List<Entry>, current: Long?) {
+        if (closing) {
+            pending = Render(entries, current)
+            return
+        }
+        val ids = entries.mapTo(mutableSetOf()) { it.id }
+        val leaving = views.filterKeys { it !in ids }
+        if (leaving.isNotEmpty()) {
+            closing = true
+            var remaining = leaving.size
+            for ((id, view) in leaving) {
+                view.animate().cancel()
+                view.animate()
+                    .alpha(0f)
+                    .scaleX(LEAVE_SCALE)
+                    .scaleY(LEAVE_SCALE)
+                    .setDuration(LEAVE_MS)
+                    .setInterpolator(ACCELERATE)
+                    .withEndAction {
+                        row.removeView(view)
+                        views.remove(id)
+                        remaining--
+                        if (remaining == 0) {
+                            closing = false
+                            val next = pending
+                            pending = null
+                            if (next != null) render(next.entries, next.current) else apply(entries, current)
+                        }
+                    }
+                    .start()
+            }
+            return
+        }
+        apply(entries, current)
+    }
+
+    private fun apply(entries: List<Entry>, current: Long?) {
+        val oldLefts = HashMap<Long, Int>()
+        for ((id, view) in views) {
+            if (view.parent === row) oldLefts[id] = view.left
+        }
+        val added = mutableSetOf<Long>()
+        entries.forEachIndexed { index, entry ->
+            val view = views[entry.id]
+            if (view == null) {
+                views[entry.id] = tab(entry.id, index, entry.title, entry.id == current)
+                added += entry.id
+            } else {
+                update(view, index, entry.title, entry.id == current)
+            }
+        }
         row.removeAllViews()
-        titles.forEachIndexed { index, title ->
-            row.addView(tab(index, title, index == current))
+        entries.forEach { row.addView(views.getValue(it.id)) }
+        for (id in added) {
+            views[id]?.apply {
+                alpha = 0f
+                scaleX = ENTER_SCALE
+                scaleY = ENTER_SCALE
+                animate()
+                    .alpha(1f)
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setDuration(ENTER_MS)
+                    .setInterpolator(STANDARD)
+                    .start()
+            }
+        }
+        row.post {
+            entries.forEach { entry ->
+                val view = views[entry.id] ?: return@forEach
+                if (entry.id in added) return@forEach
+                val old = oldLefts[entry.id] ?: return@forEach
+                view.animate().cancel()
+                val shift = old - view.left
+                if (shift == 0) {
+                    view.translationX = 0f
+                } else {
+                    view.translationX = shift.toFloat()
+                    view.animate()
+                        .translationX(0f)
+                        .setDuration(SLIDE_MS)
+                        .setInterpolator(STANDARD)
+                        .start()
+                }
+            }
+            reveal(current)
         }
     }
 
-    private fun tab(index: Int, title: String, selected: Boolean) = TextView(context).apply {
+    private fun tab(id: Long, index: Int, title: String, selected: Boolean) = TabNumber(context).apply {
         text = context.getString(R.string.ssh_demo_tab_number, index + 1)
-        contentDescription = title
+        setTextSize(TypedValue.COMPLEX_UNIT_DIP, TAB_NUMBER_DP)
         gravity = Gravity.CENTER
-        textSize = 14f
+        foreground = touchFeedback()
+        contentDescription = title
         setTextColor(terminalControlColor(selected))
-        paint.isUnderlineText = selected
-        background = touchFeedback()
+        background = tabBackground(selected)
         layoutParams = LinearLayout.LayoutParams(dp(TAB_DP), dp(BAR_DP))
-        setOnClickListener { target.select(index) }
+        setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            target.select(id)
+        }
         setOnLongClickListener {
             Toast.makeText(context, title, Toast.LENGTH_SHORT).show()
             true
+        }
+    }
+
+    private fun update(view: TabNumber, index: Int, title: String, selected: Boolean) {
+        view.contentDescription = title
+        view.setTextColor(terminalControlColor(selected))
+        view.background = tabBackground(selected)
+        val number = context.getString(R.string.ssh_demo_tab_number, index + 1)
+        if (view.text.toString() != number && !view.rolling) {
+            view.roll(number) {}
+        }
+    }
+
+    private fun tabBackground(selected: Boolean) =
+        if (selected) ColorUtils.setAlphaComponent(terminalControlColor(true), SELECTED_ALPHA) else Color.TRANSPARENT
+
+    /** Brings [id] into the middle of the visible row when it is off screen. */
+    private fun reveal(id: Long?) {
+        val view = id?.let(views::get) ?: return
+        val visibleLeft = scroll.scrollX
+        val visibleRight = visibleLeft + scroll.width
+        if (view.left < visibleLeft || view.right > visibleRight) {
+            scroll.smoothScrollTo((view.left - (scroll.width - view.width) / 2).coerceAtLeast(0), 0)
         }
     }
 
@@ -79,11 +205,25 @@ internal class SshTabBar(context: Context, private val target: Target) : LinearL
         setTextColor(terminalControlColor(false))
         background = touchFeedback()
         layoutParams = LinearLayout.LayoutParams(dp(TAB_DP), dp(BAR_DP))
-        setOnClickListener { action(it) }
+        setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            action(it)
+        }
     }
 
     private companion object {
         const val BAR_DP = 44
         const val TAB_DP = 40
+        const val TAB_NUMBER_DP = 14f
+
+        const val SLIDE_MS = 200L
+        const val LEAVE_MS = 150L
+        const val ENTER_MS = 180L
+        const val LEAVE_SCALE = 0.6f
+        const val ENTER_SCALE = 0.8f
+        const val SELECTED_ALPHA = 0x33
+
+        val STANDARD = PathInterpolator(0.2f, 0f, 0f, 1f)
+        val ACCELERATE = PathInterpolator(0.3f, 0f, 1f, 1f)
     }
 }

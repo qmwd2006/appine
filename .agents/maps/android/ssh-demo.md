@@ -47,7 +47,8 @@ Shared terminal internals remain with `android/terminal`, `android/vtview`, `and
 | `SshDemoActivity` | List + add/edit form; validates required fields, ports, forward syntax, jump existence, duplicate names and jump cycles; stores/clears secrets; can forget a host key. |
 | `SshTerminalActivity` | Builds the tab bar, `VtView`, status and `ExtraKeysView`; owns a list of `Tab`s, connects each `SshChain` off the main thread, creates each standalone native tab, starts each `SshSession`/forwards, switches the attached session, and tears all tabs down in `onDestroy`. |
 | `Tab` (inner) | One host in the activity: its chain, `SshSession`, tab title and connection status. |
-| `SshTabBar` | Simplified numbered tab row: `⧉` list, tab selection, `×` close, `+` new host, `⋮` reconnect/hosts/close menu. No animations/import/browser. |
+| `SshTabBar` | Animated numbered tab row: `⧉` list, tab selection, `×` close, `+` new host, `⋮` reconnect/hosts/close menu. Closed tabs shrink/fade, remaining tabs slide, numbers roll, new tabs fade in, and the current tab is revealed. No import/browser action. |
+| `TabNumber` | Copied rolling-number `TextView`; a changed index rolls digits in/out with blur and directional motion. |
 | `ExtraKeysView` | Copied Termux-style key grid; its `Target` sends key/text to the active `VtView` and notices through a toast. |
 
 ## Public entry points

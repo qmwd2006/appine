@@ -33,6 +33,7 @@ class SshTerminalActivity : AppCompatActivity() {
     }
 
     private val tabs = mutableListOf<Tab>()
+    private var nextTabId = 0L
     private var current: Tab? = null
     private lateinit var status: TextView
     private lateinit var terminal: VtView
@@ -41,6 +42,7 @@ class SshTerminalActivity : AppCompatActivity() {
 
     /** One saved host in this activity: its chain, native terminal/session, title and status. */
     private inner class Tab(val host: SshHost) {
+        val id = nextTabId++
         var chain: SshChain? = null
         var session: SshSession? = null
         var title: String = host.name
@@ -119,8 +121,7 @@ class SshTerminalActivity : AppCompatActivity() {
     }
 
     private fun renderTabs() {
-        val index = current?.let { tabs.indexOf(it) } ?: -1
-        tabBar.render(tabs.map { it.title }, index)
+        tabBar.render(tabs.map { SshTabBar.Entry(it.id, it.title) }, current?.id)
     }
 
     private fun connect(tab: Tab) {
@@ -313,8 +314,8 @@ class SshTerminalActivity : AppCompatActivity() {
     private inner class Tabs : SshTabBar.Target {
         override fun listTabs() = this@SshTerminalActivity.listTabs()
 
-        override fun select(index: Int) {
-            tabs.getOrNull(index)?.let(::selectTab)
+        override fun select(id: Long) {
+            tabs.firstOrNull { it.id == id }?.let(::selectTab)
         }
 
         override fun closeCurrent() {
