@@ -7,8 +7,6 @@
     <string name="ssh_demo_add" translatable="false">Add host</string>
     <string name="ssh_demo_edit" translatable="false">Edit</string>
     <string name="ssh_demo_delete" translatable="false">Delete</string>
-    <string name="ssh_demo_connect" translatable="false">Connect</string>
-    <string name="ssh_demo_cancel" translatable="false">Cancel</string>
     <string name="ssh_demo_save" translatable="false">Save</string>
     <string name="ssh_demo_name" translatable="false">Name</string>
     <string name="ssh_demo_host" translatable="false">Host</string>
