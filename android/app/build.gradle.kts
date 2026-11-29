@@ -70,6 +70,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    sourceSets {
+        getByName("main").java.srcDir("../terminal-ui/src/main/java")
+    }
+
     packaging {
         // Native libraries are stored uncompressed and page-aligned in the APK and mapped directly
         // from it (also on 16K-page devices)

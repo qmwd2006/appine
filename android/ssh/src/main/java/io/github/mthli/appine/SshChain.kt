@@ -1,7 +1,5 @@
 package io.github.mthli.appine
 
-import io.github.mthli.appine.ssh.R
-
 import android.content.Context
 import net.schmizz.sshj.SSHClient
 import net.schmizz.sshj.connection.channel.Channel

@@ -1,7 +1,5 @@
 package io.github.mthli.appine
 
-import io.github.mthli.appine.ssh.R
-
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color
@@ -76,3 +74,5 @@ internal fun Context.monospaceMessage(@StringRes template: Int, value: String): 
 internal fun MaterialAlertDialogBuilder.showPrivate(): AlertDialog = create().also { it.show() }
 
 internal fun AlertDialog.showPrivate(): AlertDialog = apply { show() }
+
+internal fun Context.terminalLocked(): Boolean = false

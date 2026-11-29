@@ -101,3 +101,6 @@ internal fun MaterialAlertDialogBuilder.showPrivate(): AlertDialog = create().al
     Privacy.protect(it)
     it.show()
 }
+
+/** The terminal's clipboard/paste gate follows the app's privacy lock. */
+internal fun Context.terminalLocked(): Boolean = Privacy.locked(this)

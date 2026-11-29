@@ -1,7 +1,5 @@
 package io.github.mthli.appine
 
-import io.github.mthli.appine.ssh.R
-
 import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -1246,12 +1244,14 @@ internal class VtView(context: Context, private val host: Host) : View(context) 
     private val inputMethod get() = context.getSystemService(InputMethodManager::class.java)
 
     private fun copySelection() {
+        if (context.terminalLocked()) return
         val text = VtNative.copy(tab) ?: return
         clipboard.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.app_name), text))
         clearSelection()
     }
 
     private fun pasteClipboard() {
+        if (context.terminalLocked()) return
         val clip = clipboard.primaryClip?.takeIf { it.itemCount > 0 } ?: return
         val text = clip.getItemAt(0).coerceToText(context)?.toString()
         if (!text.isNullOrEmpty()) paste(text)
@@ -1262,6 +1262,7 @@ internal class VtView(context: Context, private val host: Host) : View(context) 
      * without bracketed paste) is pasted only after the user agrees.
      */
     private fun paste(text: String) {
+        if (context.terminalLocked()) return
         val target = session ?: return
         if (target.tab == 0L) return
         val bytes = VtNative.paste(target.tab, text, false)
@@ -1271,7 +1272,7 @@ internal class VtView(context: Context, private val host: Host) : View(context) 
     private fun confirmPaste(target: TerminalSession, text: String) {
         pasteQuestion?.dismiss()
         fun canPaste(dialog: DialogInterface) =
-            pasteQuestion === dialog && session === target && target.tab != 0L
+            pasteQuestion === dialog && session === target && target.tab != 0L && !context.terminalLocked()
 
         val preview = if (text.length > PASTE_PREVIEW) text.take(PASTE_PREVIEW) + "…" else text
         val dialog = MaterialAlertDialogBuilder(context)

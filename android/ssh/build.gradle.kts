@@ -29,7 +29,7 @@ val zigExecutable = providers.fileContents(rootProject.layout.projectDirectory.f
     .orElse("zig")
 
 android {
-    namespace = "io.github.mthli.appine.ssh"
+    namespace = "io.github.mthli.appine"
 
     compileSdk = 37
     ndkVersion = "29.0.14206865"
@@ -52,6 +52,10 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        getByName("main").java.srcDir("../terminal-ui/src/main/java")
     }
 
     packaging {

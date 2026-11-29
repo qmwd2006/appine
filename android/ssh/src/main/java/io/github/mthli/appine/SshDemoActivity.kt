@@ -1,7 +1,5 @@
 package io.github.mthli.appine
 
-import io.github.mthli.appine.ssh.R
-
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build

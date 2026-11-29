@@ -1,7 +1,5 @@
 package io.github.mthli.appine
 
-import io.github.mthli.appine.ssh.R
-
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
