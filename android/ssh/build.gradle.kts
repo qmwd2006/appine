@@ -54,10 +54,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    sourceSets {
-        getByName("main").java.srcDir("../terminal-ui/src/main/java")
-    }
-
     packaging {
         jniLibs.useLegacyPackaging = false
     }
