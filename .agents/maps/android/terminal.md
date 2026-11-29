@@ -5,13 +5,13 @@
 >
 > Verified: 2026-11-26 (full refresh: 18 adversarial claims checked independently — 17 confirmed and 1 partial corrected, plus 5 confirmed bugs/debt items recorded below)
 >
-> Maintained: 2026-11-28 (targeted verification only since the full mapping; latest change: `VtView` now accepts the backend-neutral `TerminalSession` interface so the standalone SSH demo can drive it)
+> Maintained: 2026-11-29 (targeted verification; `VtView`, `VtRenderer`, `VtScreen`, `VtFrame`, `VtImages`, `VtGlyphs`, `VtKeys`, `TerminalSession`, `ExtraKeysView` and `TabNumber` moved to the shared `android/terminal-ui` source, symlinked into `android/app` and `android/ssh`)
 
 ## Responsibilities
 
 `android/terminal` owns the Android UI around the foreground service's sessions. It selects and closes tabs, connects the terminal and controls, and handles search, clipboard questions, links, imports, menu actions, insets and the IME.
 
-Under `android/app/src/main/java/io/github/mthli/appine/` it owns `MainActivity.kt`, `TerminalSession.kt`, `TerminalLayout.kt`, `TerminalLinks.kt`, `NotificationPermission.kt`, `LocalNetworkPermission.kt`, `BatteryOptimization.kt`, `SearchBarView.kt` and `Ui.kt`. It also owns `android/app/src/main/res/` except for `android/privacy`'s `layout/privacy_shield.xml`, `drawable/privacy_emblem.xml` and `drawable/ic_lock.xml`, and `android/licenses`' `layout/list_item.xml` and `values/ids.xml`. The manifest that consumes these resources belongs to `android/build`.
+Under `android/app/src/main/java/io/github/mthli/appine/` it owns `MainActivity.kt`, `TerminalSession.kt`, `TerminalLayout.kt`, `TerminalLinks.kt`, `NotificationPermission.kt`, `LocalNetworkPermission.kt`, `BatteryOptimization.kt`, `SearchBarView.kt` and `Ui.kt`. The terminal UI files (`VtView`, `VtRenderer`, `VtScreen`, `VtFrame`, `VtImages`, `VtGlyphs`, `VtKeys`, `TerminalSession`, `ExtraKeysView`, `TabNumber`) are relative symlinks to the shared `android/terminal-ui/src/main/java/io/github/mthli/appine/` source compiled into both `android/app` and `android/ssh`. It also owns `android/app/src/main/res/` except for `android/privacy`'s `layout/privacy_shield.xml`, `drawable/privacy_emblem.xml` and `drawable/ic_lock.xml`, and `android/licenses`' `layout/list_item.xml` and `values/ids.xml`. The manifest that consumes these resources belongs to `android/build`.
 
 ## Key types
 

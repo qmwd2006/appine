@@ -5,7 +5,7 @@
 >
 > Verified: 2026-11-28 (new module map written with the demo; static review of `android/ssh`, no CI or device result at map time)
 >
-> Maintained: 2026-11-28 (created with the standalone SSH terminal demo)
+> Maintained: 2026-11-29 (shared terminal UI moved to `android/terminal-ui` and linked into both modules; namespace/R unified with Appine)
 
 ## Responsibilities
 
@@ -23,11 +23,11 @@ terminal byte stream from an sshj shell. It owns:
 - the host manager screen and the SSH terminal activity (`SshDemoActivity.kt`,
   `SshTerminalActivity.kt`); the terminal activity owns multiple `Tab`s, each with its own chain,
   native tab and `SshSession`;
-- a simplified tab bar (`SshTabBar.kt`) and a copy of the app's extra-keys row
-  (`ExtraKeysView.kt`), wired to the active terminal session;
-- a copy of the terminal UI and native bindings (`VtView`, `VtRenderer`, `VtScreen`, `VtFrame`,
-  `VtImages`, `VtGlyphs`, `VtKeys`, `VtNative`, `TerminalUi`, `TerminalSession`), resources,
-  fonts and the demo `README.md`.
+- a simplified tab bar (`SshTabBar.kt`); the extra-keys row, terminal view and rolling tab number
+  come from the shared `android/terminal-ui` source compiled into this module, wired to the active
+  terminal session;
+- its own `TerminalUi.kt` no-op privacy helpers, `VtNative` JNI bindings, resources, fonts and the
+  demo `README.md`.
 
 Shared terminal internals remain with `android/terminal`, `android/vtview`, `android/vtgestures`,
 `android/vtrender` and `android/vtcore`; build orchestration and dependencies remain
@@ -81,17 +81,17 @@ Shared terminal internals remain with `android/terminal`, `android/vtview`, `and
 
 ## Invariants and gotchas
 
-- The Kotlin package stays `io.github.mthli.appine` (not the namespace/applicationId `.ssh`) so the
-  copied `VtNative` declaration names match the existing `Java_io_github_mthli_appine_VtNative_*`
-  exports. Only `R` moves to `io.github.mthli.appine.ssh.R`.
+- The Kotlin package stays `io.github.mthli.appine` so the `VtNative` declaration names match the
+  existing `Java_io_github_mthli_appine_VtNative_*` exports. The Gradle namespace and R package are
+  also `io.github.mthli.appine` (the applicationId remains `.ssh`), matching the shared UI sources.
 - The module builds `hosts/android-ssh`, which includes `hosts/android/src/vt.rs` with the
   `terminal-only` cfg and compiles `vt.c` + libghostty-vt; it links no appine-kernel, SQLite or
   Venus code, and loads as `libappine_ssh.so`.
 - `createStandalone` uses machine/console 0. Shell integration, `print`, `restore`, `pump` and
   clipboard effects do not run for it; `feed` returns terminal replies but discards effects.
-- The copied `VtView` has no `Privacy` gate; `TerminalUi.showPrivate()` is a no-op, while the
-  clipboard menu still uses the system `ClipboardManager` directly. Appine's file-import/provider
-  paths were not copied.
+- The shared `VtView` calls `Context.terminalLocked()`; SSH's `TerminalUi.terminalLocked()` returns
+  false, so there is no `Privacy` gate, while the clipboard menu still uses the system
+  `ClipboardManager` directly. Appine's file-import/provider paths are not shared.
 - Jump hosts are resolved by display name at connect time, so renaming a jump host changes what a
   downstream profile means. Cycles are rejected by the editor, not by the chain.
 - Host keys are TOFU per host id; forgetting a key removes the record but leaves profiles/secrets.
@@ -112,8 +112,6 @@ Shared terminal internals remain with `android/terminal`, `android/vtview`, `and
 
 - [ ] No device-level verification of password/key auth, TOFU, jumps, -L/-R, resize, DA/OSC replies,
   vim/tmux or CJK.
-- [ ] The terminal UI is copied from `android/app`; every shared UI change needs a manual mirror
-  until a shared `terminal` library is extracted.
 - [ ] Demo has no foreground service/reconnect/keepalive, SFTP/SCP, SOCKS (-D) or agent forwarding.
 - [ ] The map is static; no independent full mapping has been run for the new module.
 

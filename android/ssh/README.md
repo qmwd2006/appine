@@ -55,10 +55,10 @@ libghostty-vt, without the guest kernel, SQLite or Venus decoder.
 - Android's built-in `BC` provider lacks X25519; the demo replaces it with bcprov 1.75 in-process
   before connecting so sshj's curve25519-sha256 works. This affects all JCA users in the demo
   process.
-- The terminal UI, extra keys and tab bar are copies/adaptations from `android/app`; the tab bar
-  uses the app's 32 dp metrics and underline indicator, but its `@` opens the host manager instead
-  of file import, and it keeps simplified close/slide/roll animations. Changes must be mirrored
-  until a shared `terminal` library is extracted.
+- The terminal view, extra keys and tab number are shared with Appine through
+  `android/terminal-ui/src/main/java/io/github/mthli/appine/`; both modules compile the same source
+  via relative symlinks. The tab bar itself is SSH-specific, but keeps the app's 32 dp metrics and
+  underline indicator; its `@` opens the host manager instead of file import.
 
 ## License
 

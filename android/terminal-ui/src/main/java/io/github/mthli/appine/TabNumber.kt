@@ -14,10 +14,10 @@ import androidx.core.graphics.ColorUtils
 import kotlin.math.roundToInt
 
 /**
- * A tab's number in the tab bar ([SshTabBar]), which rolls to a new one ([roll]) like SwiftUI's
- * numeric text: each digit that changes moves out, fading and blurring, as the new one moves in
- * from the other side and sharpens; a lower number comes in from above, a higher one from below. Digits that stay the same in place stay still, and a
- * number of another length rolls whole.
+ * A tab's number in the tab bar (the android/tabbar map), which rolls to a new one ([roll]) like
+ * SwiftUI's numeric text: each digit that changes moves out, fading and blurring, as the new one
+ * moves in from the other side and sharpens; a lower number comes in from above, a higher one from
+ * below. Digits that stay the same in place stay still, and a number of another length rolls whole.
  *
  * Drawn by hand digit by digit, rolling or not, centred as by its gravity, so that a digit
  * that stays does not shift by a fraction of a pixel as a roll starts or ends.
