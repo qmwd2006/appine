@@ -1,8 +1,8 @@
 package io.github.mthli.appine
 
 import android.content.Context
-import android.net.Uri
 import androidx.core.content.edit
+import androidx.core.net.toUri
 
 /** GitHub download proxy settings for rootfs URLs; Debian rootfs currently has a GitHub-only source. */
 internal object GithubProxy {
@@ -70,7 +70,7 @@ internal object GithubProxy {
     }
 
     private fun isGithub(url: String): Boolean {
-        val host = Uri.parse(url).host?.lowercase() ?: return false
+        val host = url.toUri().host?.lowercase() ?: return false
         return host == "github.com" ||
             host == "raw.githubusercontent.com" ||
             host == "objects.githubusercontent.com" ||
