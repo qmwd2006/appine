@@ -31,7 +31,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 # A newer push to the same branch replaces the run in progress
 concurrency:
@@ -134,7 +134,33 @@ jobs:
         working-directory: android
         run: ./gradlew assembleDebug lintDebug --console=plain
 
+      - name: Prepare release asset
+        run: |
+          asset="appine-$(printf '%s' "$GITHUB_REF_NAME" | tr '/' '-').apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$asset"
+          echo "APK_ASSET=$asset" >> "$GITHUB_ENV"
+
       - uses: actions/upload-artifact@v7
         with:
           name: appine-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: appine-*.apk
+
+      # One release per branch: the tag is derived from the branch name, so a later build on the
+      # same branch updates the same release and replaces its appine-<branch>.apk asset instead of
+      # creating another one (appine-test.apk on this branch).
+      - name: Publish branch release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$(printf '%s' "$GITHUB_REF_NAME" | tr '/' '-')"
+          title="Appine ${GITHUB_REF_NAME}"
+          notes="Latest build from ${GITHUB_REF_NAME} at ${GITHUB_SHA}."
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" "$APK_ASSET" --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" \
+              --title "$title" --notes "$notes" --target "$GITHUB_SHA"
+          else
+            gh release create "$tag" "$APK_ASSET" --repo "$GITHUB_REPOSITORY" \
+              --title "$title" --notes "$notes" --target "$GITHUB_SHA"
+          fi
