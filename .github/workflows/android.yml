@@ -136,7 +136,7 @@ jobs:
 
       - name: Prepare release asset
         run: |
-          asset="appine-$(printf '%s' "$GITHUB_REF_NAME" | tr '/' '-').apk"
+          asset="appine-${GITHUB_REF_NAME#appine-}.apk"
           cp android/app/build/outputs/apk/debug/app-debug.apk "$asset"
           echo "APK_ASSET=$asset" >> "$GITHUB_ENV"
 
@@ -146,8 +146,8 @@ jobs:
           path: appine-*.apk
 
       # One release per branch: the tag is derived from the branch name, so a later build on the
-      # same branch updates the same release and replaces its appine-<branch>.apk asset instead of
-      # creating another one (appine-test.apk on this branch).
+      # same branch updates the same release and replaces its APK asset instead of creating another
+      # one. The asset is appine-<branch>.apk (appine-test.apk on this branch).
       - name: Publish branch release
         if: github.event_name != 'pull_request'
         env:
@@ -158,6 +158,9 @@ jobs:
           notes="Latest build from ${GITHUB_REF_NAME} at ${GITHUB_SHA}."
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$tag" "$APK_ASSET" --clobber --repo "$GITHUB_REPOSITORY"
+            while IFS= read -r old; do
+              [ "$old" = "$APK_ASSET" ] || gh release delete-asset "$tag" "$old" --yes --repo "$GITHUB_REPOSITORY"
+            done < <(gh release view "$tag" --json assets --jq '.assets[].name' --repo "$GITHUB_REPOSITORY")
             gh release edit "$tag" --repo "$GITHUB_REPOSITORY" \
               --title "$title" --notes "$notes" --target "$GITHUB_SHA"
           else

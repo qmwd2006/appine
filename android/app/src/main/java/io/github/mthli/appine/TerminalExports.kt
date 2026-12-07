@@ -2,7 +2,6 @@ package io.github.mthli.appine
 
 import android.app.Application
 import android.content.ContentResolver
-import android.content.Context
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
