@@ -71,6 +71,10 @@ internal class GuestFilePickerDialog(
         load()
     }
 
+    fun dismiss() {
+        dialog?.dismiss()
+    }
+
     private fun load() {
         val target = dir
         val generation = ++loadGeneration
