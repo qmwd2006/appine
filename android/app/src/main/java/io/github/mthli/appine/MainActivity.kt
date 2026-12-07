@@ -241,6 +241,9 @@ class MainActivity : FragmentActivity(), TerminalService.Listener, Privacy.Liste
         if (Settings.privacyMode(this)) {
             toast?.cancel()
             dismissClipboardQuestion()
+            guestPicker?.dismiss()
+            guestPicker = null
+            exports.cancelSelection()
         }
         super.onPause()
     }
@@ -425,6 +428,7 @@ class MainActivity : FragmentActivity(), TerminalService.Listener, Privacy.Liste
         val showTabList = Settings.showTabList(this)
         if (!showTabList) closeTabList()
         layout.tabBar.setListVisible(showTabList)
+        updateExports()
     }
 
     /**
@@ -513,7 +517,15 @@ class MainActivity : FragmentActivity(), TerminalService.Listener, Privacy.Liste
     }
 
     private fun updateImport() {
-        layout.tabBar.setImportState(!files.occupied && (service?.machine ?: 0L) != 0L, files.copying)
+        val machineReady = (service?.machine ?: 0L) != 0L
+        layout.tabBar.setImportState(
+            !files.occupied && !exports.occupied && machineReady,
+            files.copying,
+        )
+        layout.tabBar.setExportState(
+            !files.occupied && !exports.occupied && machineReady,
+            exports.exporting,
+        )
         if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) || Privacy.locked(this)) return
         if (files.importSelected()) showToast(getString(R.string.importing_files))
         val result = files.result ?: return
@@ -566,6 +578,10 @@ class MainActivity : FragmentActivity(), TerminalService.Listener, Privacy.Liste
 
     private fun updateExports() {
         val machineReady = (service?.machine ?: 0L) != 0L
+        layout.tabBar.setImportState(
+            !files.occupied && !exports.occupied && machineReady,
+            files.copying,
+        )
         layout.tabBar.setExportState(
             !files.occupied && !exports.occupied && machineReady,
             exports.exporting,
