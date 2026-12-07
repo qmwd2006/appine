@@ -2,6 +2,7 @@ package io.github.mthli.appine
 
 import android.content.Context
 import android.net.Uri
+import androidx.core.content.edit
 
 /** GitHub download proxy settings for rootfs URLs; Debian rootfs currently has a GitHub-only source. */
 internal object GithubProxy {
@@ -21,14 +22,14 @@ internal object GithubProxy {
         prefs(context).getString(KEY_CUSTOM, "") ?: ""
 
     fun setMode(context: Context, mode: String) {
-        prefs(context).edit().putString(KEY_MODE, mode).apply()
+        prefs(context).edit { putString(KEY_MODE, mode) }
     }
 
     fun setCustom(context: Context, value: String) {
-        prefs(context).edit()
-            .putString(KEY_CUSTOM, normalize(value))
-            .putString(KEY_MODE, MODE_CUSTOM)
-            .apply()
+        prefs(context).edit {
+            putString(KEY_CUSTOM, normalize(value))
+            putString(KEY_MODE, MODE_CUSTOM)
+        }
     }
 
     /** Proxy URL followed by the direct URL, so a failed proxy can fall back to GitHub. */
