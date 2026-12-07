@@ -68,7 +68,7 @@ class MainActivity : FragmentActivity(), TerminalService.Listener, Privacy.Liste
     private val saveExport = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val uri = result.data?.data
         if (result.resultCode == Activity.RESULT_OK && uri != null) {
-            exports.start(uri)
+            if (exports.start(uri)) showToast(getString(R.string.downloading_files))
         } else {
             exports.cancelDestination()
         }
