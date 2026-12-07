@@ -50,11 +50,22 @@ android {
         buildConfig = true
     }
 
+    signingConfigs {
+        create("test") {
+            // Fixed key for the appine-test branch, so every test APK keeps a stable signature.
+            storeFile = file("appine-test.jks")
+            storePassword = "appine-test"
+            keyAlias = "appine-test"
+            keyPassword = "appine-test"
+        }
+    }
+
     buildTypes {
         debug {
             // A test package ID, so a fork build installs beside the official app and the
             // upstream debug build instead of replacing either
             applicationIdSuffix = ".test"
+            signingConfig = signingConfigs.getByName("test")
         }
         release {
             isMinifyEnabled = true
