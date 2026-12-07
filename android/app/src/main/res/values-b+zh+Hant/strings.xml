@@ -340,5 +340,16 @@
 
     <string name="copy_report">複製報告</string>
     <string name="report_copied">已複製報告</string>
+    <!-- File export -->
+    <string name="download_files">下載檔案</string>
+    <string name="cancel_file_download">取消檔案下載</string>
+    <string name="download_files_cancelled">已取消下載。</string>
+    <string name="downloading_files">正在下載檔案…</string>
+    <string name="download_file_failed">無法下載 %1$s：%2$s</string>
+    <string name="download_files_saved">已儲存到裝置：\n\n^1</string>
+    <string name="download_picker_missing">沒有可儲存檔案的應用程式</string>
+    <string name="export_up">上一層</string>
+    <string name="export_empty">此資料夾是空的</string>
+    <string name="export_read_failed">無法讀取此資料夾</string>
 
 </resources>

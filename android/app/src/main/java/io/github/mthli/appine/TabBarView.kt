@@ -54,6 +54,9 @@ internal class TabBarView(context: Context, private val target: Target) : FrameL
         /** `@`: select files to import. */
         fun importFiles()
 
+        /** `!`: select a guest file to download. */
+        fun downloadFiles()
+
         /** `⋮`: its menu, at [anchor]. */
         fun menu(anchor: View)
     }
@@ -172,6 +175,11 @@ internal class TabBarView(context: Context, private val target: Target) : FrameL
         tooltipText = contentDescription
     }
 
+    private val downloadButton = button("!") { target.downloadFiles() }.apply {
+        contentDescription = context.getString(R.string.download_files)
+        tooltipText = contentDescription
+    }
+
     /**
      * `×`, `+`, Import and `⋮` over the row's end. In the background colour but for the left part of × the fade reaches into,
      * so the tabs under the buttons are hidden, and taking every touch there, so a tab under the
@@ -191,6 +199,7 @@ internal class TabBarView(context: Context, private val target: Target) : FrameL
             tooltipText = contentDescription
         }, item())
         addView(importButton, item())
+        addView(downloadButton, item())
         addView(button("⋮") { target.menu(it) }.apply {
             contentDescription = context.getString(R.string.more_options)
             tooltipText = contentDescription
@@ -267,6 +276,14 @@ internal class TabBarView(context: Context, private val target: Target) : FrameL
         importButton.text = if (copying) "■" else "@"
         importButton.contentDescription = context.getString(if (copying) R.string.cancel_file_import else R.string.import_files)
         importButton.tooltipText = importButton.contentDescription
+    }
+
+    fun setExportState(canStart: Boolean, exporting: Boolean) {
+        downloadButton.isEnabled = canStart || exporting
+        downloadButton.alpha = if (downloadButton.isEnabled) 1f else 0.38f
+        downloadButton.text = if (exporting) "■" else "!"
+        downloadButton.contentDescription = context.getString(if (exporting) R.string.cancel_file_download else R.string.download_files)
+        downloadButton.tooltipText = downloadButton.contentDescription
     }
 
     fun setListOpen(open: Boolean) {

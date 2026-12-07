@@ -1,5 +1,6 @@
 package io.github.mthli.appine
 
+import android.app.Activity
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -56,10 +57,21 @@ class MainActivity : FragmentActivity(), TerminalService.Listener, Privacy.Liste
     private lateinit var layout: TerminalLayout
     private val links = TerminalLinks(this, ::showToast)
     private val files by lazy { ViewModelProvider(this)[TerminalFiles::class.java] }
+    private val exports by lazy { ViewModelProvider(this)[TerminalExports::class.java] }
     private var importDialog: AlertDialog? = null
+    private var exportDialog: AlertDialog? = null
+    private var guestPicker: GuestFilePickerDialog? = null
     private var portMappingsDialog: AlertDialog? = null
     private val pickFiles = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         files.selected(uris)
+    }
+    private val saveExport = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val uri = result.data?.data
+        if (result.resultCode == Activity.RESULT_OK && uri != null) {
+            exports.start(uri)
+        } else {
+            exports.cancelDestination()
+        }
     }
     private val requestPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         layout.updatePrompts()
@@ -173,6 +185,7 @@ class MainActivity : FragmentActivity(), TerminalService.Listener, Privacy.Liste
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(layout.root)
         files.changes.observe(this) { updateImport() }
+        exports.changes.observe(this) { updateExports() }
     }
 
     /** A notification of a tab was tapped while this activity exists (it is `singleTask`). */
@@ -247,6 +260,11 @@ class MainActivity : FragmentActivity(), TerminalService.Listener, Privacy.Liste
     override fun onDestroy() {
         importDialog?.setOnDismissListener(null)
         importDialog?.dismiss()
+        exportDialog?.setOnDismissListener(null)
+        exportDialog?.dismiss()
+        guestPicker?.dismiss()
+        guestPicker = null
+        exports.cancelSelection()
         // Sessions outlive the Activity: do not leave them pointing at this view
         layout.screen.attach(null)
         super.onDestroy()
@@ -257,6 +275,7 @@ class MainActivity : FragmentActivity(), TerminalService.Listener, Privacy.Liste
     /** Called by the shared gate only when this resumed page can be used. */
     override fun onPrivacyUnlocked() {
         updateImport()
+        updateExports()
         onNotice()
         deliverClipboardRead()
     }
@@ -532,6 +551,100 @@ class MainActivity : FragmentActivity(), TerminalService.Listener, Privacy.Liste
         importDialog = dialog.showPrivate()
     }
 
+    // ---- Exporting files ----
+
+    private fun downloadFiles() {
+        if (Privacy.locked(this)) return
+        if (exports.exporting) {
+            exports.cancelExport()
+            return
+        }
+        if ((service?.machine ?: 0L) == 0L) return
+        if (files.occupied || exports.occupied) return
+        if (exports.begin()) updateExports()
+    }
+
+    private fun updateExports() {
+        val machineReady = (service?.machine ?: 0L) != 0L
+        layout.tabBar.setExportState(
+            !files.occupied && !exports.occupied && machineReady,
+            exports.exporting,
+        )
+        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) || Privacy.locked(this)) return
+        if (exports.selecting && guestPicker == null) showGuestFilePicker()
+        val result = exports.result ?: return
+        if (exportDialog == null) showExportResult(result)
+    }
+
+    private fun showGuestFilePicker() {
+        if (guestPicker != null) return
+        val cwd = current?.cwd()?.let { Documents.canonical(it) }
+        val home = runCatching {
+            Documents.canonical(Rootfs.loginAccount(this, Settings.login(this)).home)
+        }.getOrNull()
+        val initial = cwd ?: home ?: "/"
+        val picker = GuestFilePickerDialog(
+            this,
+            initial,
+            onPicked = { source ->
+                guestPicker = null
+                exports.selected(source)
+                requestExportDestination()
+            },
+            onCancel = {
+                guestPicker = null
+                exports.cancelSelection()
+            },
+        )
+        guestPicker = picker
+        try {
+            picker.show()
+        } catch (e: RuntimeException) {
+            guestPicker = null
+            exports.cancelSelection()
+            showToast(getString(R.string.export_read_failed), long = true)
+        }
+    }
+
+    private fun requestExportDestination() {
+        val source = exports.pending ?: return
+        if (exports.destinationRequested) return
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = source.mime
+            putExtra(Intent.EXTRA_TITLE, Documents.fileName(source.name, source.mime, false))
+        }
+        exports.markDestinationRequested()
+        try {
+            saveExport.launch(intent)
+        } catch (_: ActivityNotFoundException) {
+            exports.cancelDestination()
+            showToast(getString(R.string.download_picker_missing), long = true)
+        }
+    }
+
+    private fun showExportResult(result: TerminalExports.Result) {
+        val message = SpannableStringBuilder().apply {
+            if (result.saved.isNotEmpty()) {
+                append(monospaceMessage(R.string.download_files_saved, result.saved.joinToString("\n")))
+            }
+            if (result.failures.isNotEmpty()) {
+                if (isNotEmpty()) append("\n\n")
+                append(result.failures.joinToString("\n"))
+            }
+        }
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.download_files)
+            .setMessage(message)
+            .setNegativeButton(R.string.close, null)
+            .setOnDismissListener {
+                exportDialog = null
+                exports.dismissResult()
+                layout.screen.requestFocus()
+            }
+        exportDialog = dialog.showPrivate()
+    }
+
     // ---- Sessions ----
 
     /**
@@ -585,6 +698,7 @@ class MainActivity : FragmentActivity(), TerminalService.Listener, Privacy.Liste
             if (sessions.isEmpty()) closeTabList() else layout.tabList.render(sessions, shown)
         }
         updateImport()
+        updateExports()
     }
 
     private fun toggleTabList() {
@@ -962,6 +1076,11 @@ class MainActivity : FragmentActivity(), TerminalService.Listener, Privacy.Liste
         override fun importFiles() {
             closeTabList()
             this@MainActivity.importFiles()
+        }
+
+        override fun downloadFiles() {
+            closeTabList()
+            this@MainActivity.downloadFiles()
         }
 
         override fun menu(anchor: View) = showMenu(anchor)

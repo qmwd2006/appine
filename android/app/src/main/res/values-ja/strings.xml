@@ -340,5 +340,16 @@
 
     <string name="copy_report">レポートをコピー</string>
     <string name="report_copied">レポートをコピーしました</string>
+    <!-- File export -->
+    <string name="download_files">ファイルをダウンロード</string>
+    <string name="cancel_file_download">ファイルのダウンロードをキャンセル</string>
+    <string name="download_files_cancelled">ダウンロードをキャンセルしました。</string>
+    <string name="downloading_files">ファイルをダウンロードしています…</string>
+    <string name="download_file_failed">%1$s をダウンロードできませんでした: %2$s</string>
+    <string name="download_files_saved">端末に保存しました:\n\n^1</string>
+    <string name="download_picker_missing">このファイルを保存できるアプリがありません</string>
+    <string name="export_up">上へ</string>
+    <string name="export_empty">このフォルダーは空です</string>
+    <string name="export_read_failed">このフォルダーを読み取れません</string>
 
 </resources>

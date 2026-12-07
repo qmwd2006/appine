@@ -348,5 +348,16 @@
 
     <string name="copy_report">Copy report</string>
     <string name="report_copied">Report copied</string>
+    <!-- File export -->
+    <string name="download_files">Download files</string>
+    <string name="cancel_file_download">Cancel file download</string>
+    <string name="download_files_cancelled">Download cancelled.</string>
+    <string name="downloading_files">Downloading files…</string>
+    <string name="download_file_failed">Could not download %1$s: %2$s</string>
+    <string name="download_files_saved">Saved to your device:\n\n^1</string>
+    <string name="download_picker_missing">No app can save this file</string>
+    <string name="export_up">Up</string>
+    <string name="export_empty">This folder is empty</string>
+    <string name="export_read_failed">Cannot read this folder</string>
 
 </resources>
