@@ -1084,7 +1084,16 @@ class TerminalService : Service() {
             // Legacy report PendingIntents still pass through the clipboard privacy check.
             Notifications.ACTION_COPY_REPORT -> notifications.copyReport(intent)
         }
-        return START_NOT_STICKY
+        // Keep the foreground service (and its guest processes) alive if Android restarts it after
+        // the app process was killed; a null intent simply re-enters onCreate/startOrImport.
+        return START_STICKY
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        // Removing the task only removes the UI. The kernel and sessions belong to this service;
+        // keep the ongoing notification visible instead of letting the task removal stop it.
+        updateNotification()
+        super.onTaskRemoved(rootIntent)
     }
 
     override fun onBind(intent: Intent): IBinder = binder
