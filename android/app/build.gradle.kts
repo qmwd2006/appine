@@ -74,7 +74,7 @@ android {
             // Installed locally only: signed with the debug key
             signingConfig = signingConfigs.getByName("debug")
         }
-        create("testRelease") {
+        create("releaseTest") {
             // The appine-test branch's release APK: release build configuration with the test
             // package ID and stable test signing key.
             initWith(getByName("release"))
@@ -152,7 +152,7 @@ androidComponents {
             ndkDirectory.set(androidComponents.sdkComponents.ndkDirectory.map { it.asFile.path })
             when (variant.buildType) {
                 "debug" -> cargoArgs.addAll("--profile", "release", "--features", "test-hooks,borrow-check")
-                "release", "testRelease" -> cargoArgs.addAll("--profile", "android-release")
+                "release", "releaseTest" -> cargoArgs.addAll("--profile", "android-release")
                 else -> cargoArgs.addAll("--profile", "release")
             }
             outputDir.set(layout.buildDirectory.dir("generated/rust/${variant.name}/jniLibs"))

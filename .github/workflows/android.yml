@@ -128,16 +128,16 @@ jobs:
           CARGO_TARGET_DIR: target/android
         run: cargo ndk -t arm64-v8a --platform 30 clippy --release -p appine-android -p appine-kernel -- -D warnings
 
-      # The artifact published below is the testRelease variant: release build configuration
+      # The artifact published below is the releaseTest variant: release build configuration
       # (R8/resource shrinking and the release Rust profile) with the appine-test package ID.
       - name: Build and lint
         working-directory: android
-        run: ./gradlew assembleTestRelease lintTestRelease --console=plain
+        run: ./gradlew assembleReleaseTest lintReleaseTest --console=plain
 
       - name: Prepare release asset
         run: |
           asset="appine-${GITHUB_REF_NAME#appine-}.apk"
-          cp android/app/build/outputs/apk/testRelease/*.apk "$asset"
+          cp android/app/build/outputs/apk/releaseTest/*.apk "$asset"
           echo "APK_ASSET=$asset" >> "$GITHUB_ENV"
 
       - uses: actions/upload-artifact@v7
