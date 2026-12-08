@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!-- The releaseTest APK keeps the debug lemon-yellow launcher outline so the test install is
+     visually distinguishable from the normal release icon. -->
+<resources>
+
+    <color name="ic_foreground_stroke_color">#F5DF4D</color>
+
+</resources>
