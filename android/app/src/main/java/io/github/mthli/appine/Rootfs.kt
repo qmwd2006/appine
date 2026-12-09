@@ -2,6 +2,7 @@ package io.github.mthli.appine
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.os.ParcelFileDescriptor
 import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
@@ -17,12 +18,14 @@ import io.github.mthli.appine.Rootfs.writeProfile
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.io.SyncFailedException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.locks.ReentrantReadWriteLock
 import kotlin.concurrent.thread
 import kotlin.concurrent.write
@@ -36,6 +39,13 @@ import kotlin.concurrent.write
  */
 internal object Rootfs {
     private const val TAG = "Rootfs"
+    private const val TRASH_MARKER = ".trash-"
+
+    /** Serializes background deletion of retired rootfs trees so swaps and cancellations return promptly. */
+    private val cleanup = Executors.newSingleThreadExecutor { r ->
+        Thread(r, "appine-rootfs-cleanup").apply { isDaemon = true }
+    }
+    private val trashSeq = AtomicLong(0)
 
     /**
      * A tarball to download: `urls` are several sources of the same file; the digest is fixed, so
@@ -93,8 +103,20 @@ internal object Rootfs {
         val mirrors: List<String> get() = Mirror.entries.map(::address)
     }
 
-    /** Thrown when a download is aborted ([download]'s `cancelled` returns true). */
+    /** Thrown when a download or backup operation is cancelled. */
     class Cancelled : IOException("cancelled")
+
+    /** Structured reasons a backup export or import failed. */
+    enum class BackupFailure {
+        NO_SPACE,
+        UNSUPPORTED_DISTRO,
+        WRONG_ARCHITECTURE,
+        INVALID_ARCHIVE,
+    }
+
+    /** Typed backup failure mapped from native error codes for localized UI messages. */
+    class BackupError(val failure: BackupFailure, message: String, cause: Throwable? = null) :
+        IOException(message, cause)
 
     /** The server sent more than the pinned length ([fetch]); resuming would not help. */
     private class Oversize(message: String) : IOException(message)
@@ -181,6 +203,217 @@ internal object Rootfs {
     }
 
     /**
+     * Completes or rolls back an interrupted backup store swap before [isReady] / startup runs:
+     * restores `rootfs.old` if the process died between the two renames, and retires leftover
+     * `rootfs.tmp` / `rootfs.old` / `rootfs.trash-*` directories once `rootfs/meta.db` is present.
+     */
+    fun recoverSwap(context: Context) = recoverSwap(
+        store = store(context),
+        retire = { deleteInBackground(it, "leftover ${it.path}") },
+    )
+
+    internal fun recoverSwap(
+        store: File,
+        syncParent: (File) -> Unit = ::syncDir,
+        retire: (File) -> Unit = { it.deleteQuietly("leftover ${it.path}") },
+    ) {
+        val toRetire = access.write {
+            val parent = store.parentFile ?: return@write emptyList()
+            val tmp = File(parent, "${store.name}.tmp")
+            val old = File(parent, "${store.name}.old")
+            if (!isReady(store) && isReady(old)) {
+                store.deleteQuietly("partial ${store.path} during swap recovery")
+                if (old.renameTo(store)) {
+                    syncParent(parent)
+                } else {
+                    Log.w(TAG, "cannot restore ${old.path} to ${store.path}")
+                }
+            }
+            if (!isReady(store)) return@write emptyList()
+            buildList {
+                for (stale in listOf(tmp, old)) {
+                    stageForCleanup(stale, store.name, "leftover ${stale.path}")?.let(::add)
+                }
+                for (trash in trashDirs(parent, store.name)) {
+                    if (trash !in this) add(trash)
+                }
+            }
+        }
+        for (dir in toRetire) retire(dir)
+    }
+
+    @SuppressLint("ApplySharedPref") // Must be durable alongside the swapped rootfs
+    private fun commitDistro(context: Context, distro: Distro) {
+        prefs(context).edit(commit = true) { putString(KEY_DISTRO, distro.name) }
+    }
+
+    /**
+     * Streams the stopped store at [store] as a PAX `.tar.gz` archive into [pfd] under the write
+     * lock (excluding DocumentsProvider opens while reading the store). Flushes [pfd] when
+     * supported. Blocks; call on a background thread.
+     */
+    @Throws(IOException::class)
+    fun exportBackup(
+        context: Context,
+        pfd: ParcelFileDescriptor,
+        cancelFlag: Long,
+        onProgress: BackupProgress?,
+        store: File = store(context),
+        onFinalizing: () -> Unit = {},
+    ) = access.write {
+        runBackupNative { Native.exportRootfs(store.path, pfd.fd, cancelFlag, onProgress) }
+        onFinalizing()
+        try {
+            pfd.fileDescriptor.sync()
+        } catch (_: SyncFailedException) {
+            // SAF pipes and virtual providers may not support fsync on their descriptor.
+        }
+    }
+
+    /**
+     * Imports a `.tar.gz` backup from [pfd] into `rootfs.tmp`, validates the distro and aarch64
+     * `/bin/sh`, syncs durability, and atomically swaps it into [store] under [access]. On any
+     * error or cancellation prior to swap, retires `rootfs.tmp` and leaves [store] untouched.
+     * Returns the detected [Distro]. Blocks; call on a background thread.
+     */
+    @Throws(IOException::class)
+    fun importBackup(
+        context: Context,
+        pfd: ParcelFileDescriptor,
+        cancelFlag: Long,
+        onProgress: BackupProgress?,
+        store: File = store(context),
+        isCancelled: () -> Boolean = { false },
+        onFinalizing: () -> Unit = {},
+    ): Distro {
+        val parent = store.parentFile ?: throw IOException("store has no parent directory")
+        val tmp = File(parent, "${store.name}.tmp")
+        val old = File(parent, "${store.name}.old")
+        awaitCleanup()
+        tmp.deleteRecursively()
+        for (stale in trashDirs(parent, store.name)) stale.deleteQuietly("stale ${stale.path}")
+        try {
+            runBackupNative { Native.importRootfsFd(tmp.path, pfd.fd, cancelFlag, onProgress) }
+            if (isCancelled()) throw Cancelled()
+            onFinalizing()
+            val distroName = runBackupNative { Native.validateBackupStore(tmp.path) }
+            val distro = when (distroName) {
+                "alpine" -> Distro.ALPINE
+                "debian" -> Distro.DEBIAN
+                else -> throw BackupError(BackupFailure.INVALID_ARCHIVE, "unknown backup distro: $distroName")
+            }
+            if (isCancelled()) throw Cancelled()
+            Native.syncRootfs(tmp.path)
+            if (isCancelled()) throw Cancelled()
+            swapStore(
+                tmp = tmp,
+                store = store,
+                old = old,
+                onSwapped = { if (store == store(context)) commitDistro(context, distro) },
+                retireOld = { deleteInBackground(it, "old rootfs ${it.path}") },
+            )
+            return distro
+        } catch (e: Throwable) {
+            stageForCleanup(tmp, store.name, "aborted ${tmp.path}")?.let {
+                deleteInBackground(it, "aborted ${it.path}")
+            }
+            throw e
+        }
+    }
+
+    /**
+     * Atomically replaces [store] with staged [tmp] under [access], rolling back to [old] if the
+     * second rename fails, advancing [generation], invoking [onSwapped] after directory sync, and
+     * renaming [old] aside for [retireOld] outside the write lock.
+     */
+    @Throws(IOException::class)
+    internal fun swapStore(
+        tmp: File,
+        store: File,
+        old: File,
+        syncParent: (File) -> Unit = ::syncDir,
+        rename: (File, File) -> Boolean = { from, to -> from.renameTo(to) },
+        onSwapped: () -> Unit = {},
+        retireOld: (File) -> Unit = { it.deleteQuietly("old rootfs ${it.path}") },
+    ) {
+        val toRetire = access.write {
+            val parent = store.parentFile ?: throw IOException("store has no parent directory")
+            old.deleteQuietly("stale ${old.path}")
+            val hadStore = store.exists()
+            if (hadStore && !rename(store, old)) {
+                throw IOException("cannot move existing rootfs aside")
+            }
+            if (!rename(tmp, store)) {
+                if (hadStore && old.exists() && !rename(old, store)) {
+                    Log.e(TAG, "cannot restore ${old.path} to ${store.path} after failed swap")
+                }
+                throw IOException("cannot move imported rootfs into place")
+            }
+            syncParent(parent)
+            onSwapped()
+            generation++
+            stageForCleanup(old, store.name, "old rootfs ${old.path}", rename)
+        }
+        if (toRetire != null) retireOld(toRetire)
+    }
+
+    /**
+     * Renames [dir] to a unique sibling trash name so deletion can happen outside [access] or on
+     * [cleanup], falling back to inline deletion if renaming fails.
+     */
+    private fun stageForCleanup(
+        dir: File,
+        storeName: String,
+        what: String,
+        rename: (File, File) -> Boolean = { from, to -> from.renameTo(to) },
+    ): File? {
+        if (!dir.exists()) return null
+        val parent = dir.parentFile
+        if (parent != null) {
+            val trash = trashDir(parent, storeName)
+            if (rename(dir, trash)) return trash
+        }
+        dir.deleteQuietly(what)
+        return null
+    }
+
+    private fun trashDir(parent: File, storeName: String): File =
+        File(parent, "$storeName$TRASH_MARKER${System.nanoTime()}-${trashSeq.incrementAndGet()}")
+
+    private fun trashDirs(parent: File, storeName: String): List<File> {
+        val prefix = "$storeName$TRASH_MARKER"
+        return parent.listFiles { f -> f.name.startsWith(prefix) }?.toList().orEmpty()
+    }
+
+    private fun deleteInBackground(dir: File, what: String = dir.path) {
+        cleanup.execute { dir.deleteQuietly(what) }
+    }
+
+    /** Waits for queued background deletions so their disk space is available before a new import or reset. */
+    private fun awaitCleanup() {
+        runCatching { cleanup.submit {}.get() }
+    }
+
+    private inline fun <R> runBackupNative(block: () -> R): R = try {
+        block()
+    } catch (e: IOException) {
+        throw mapBackupError(e)
+    }
+
+    private fun File.deleteQuietly(what: String) {
+        if (exists() && !deleteRecursively()) Log.w(TAG, "cannot delete $what")
+    }
+
+    internal fun mapBackupError(e: IOException): IOException = when (val msg = e.message) {
+        "backup:canceled" -> Cancelled()
+        "backup:nospace" -> BackupError(BackupFailure.NO_SPACE, msg, e)
+        "backup:unsupported_distro" -> BackupError(BackupFailure.UNSUPPORTED_DISTRO, msg, e)
+        "backup:wrong_architecture" -> BackupError(BackupFailure.WRONG_ARCHITECTURE, msg, e)
+        "backup:invalid_archive" -> BackupError(BackupFailure.INVALID_ARCHIVE, msg, e)
+        else -> e
+    }
+
+    /**
      * Imports [distro] into store [store] (by default the one the app uses). It is first imported
      * into a temporary directory and renamed when done, so a kill midway means starting over next
      * time, with the same distro ([importing]). The tarball to download stays in the cache
@@ -188,7 +421,6 @@ internal object Rootfs {
      * retrying a failed or killed import needs no new download. Blocks; call it on a background
      * thread.
      */
-    @SuppressLint("ApplySharedPref") // The record must be on disk before the import starts
     @Throws(IOException::class)
     fun prepare(
         context: Context,
@@ -197,11 +429,12 @@ internal object Rootfs {
         store: File = store(context),
         startMirrorProbes: (Distro) -> Map<String, Future<Double?>> = { emptyMap() },
     ) {
+        recoverSwap(store)
         if (isReady(store)) return
         // The next launch resumes this distro if the app is killed before the store is in place,
         // and once the store is there, the record is its own. Only the app's own store has one (the
         // instrumentation tests import into others)
-        if (store == store(context)) prefs(context).edit(commit = true) { putString(KEY_DISTRO, distro.name) }
+        if (store == store(context)) commitDistro(context, distro)
         val tmp = File(store.parentFile, "${store.name}.tmp")
         tmp.deleteRecursively()
         val tarball = tarball(context, distro)
@@ -1495,9 +1728,17 @@ netns = "host"
     private fun hex(bytes: ByteArray) = bytes.joinToString("") { "%02x".format(it) }
 
     /** Deletes the app's store (distro switch, rootfs reset). The kernel must be stopped first. */
-    fun reset(context: Context) = access.write {
-        generation++
-        File(context.filesDir, "rootfs.tmp").deleteRecursively()
-        if (!store(context).deleteRecursively()) Log.w(TAG, "cannot delete all of the rootfs")
+    fun reset(context: Context) {
+        awaitCleanup()
+        access.write {
+            generation++
+            val dir = store(context)
+            File(context.filesDir, "rootfs.tmp").deleteRecursively()
+            File(context.filesDir, "rootfs.old").deleteRecursively()
+            for (stale in trashDirs(context.filesDir, dir.name)) {
+                stale.deleteQuietly("stale ${stale.path}")
+            }
+            if (!dir.deleteRecursively()) Log.w(TAG, "cannot delete all of the rootfs")
+        }
     }
 }

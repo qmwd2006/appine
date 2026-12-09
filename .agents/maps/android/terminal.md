@@ -5,7 +5,7 @@
 >
 > Verified: 2026-11-26 (full refresh: 18 adversarial claims checked independently — 17 confirmed and 1 partial corrected, plus 5 confirmed bugs/debt items recorded below)
 >
-> Maintained: 2026-12-04 (targeted verification only since the full mapping; latest change: padding `TerminalLayout`'s bottom above `mandatorySystemGestures`)
+> Maintained: 2026-12-09 (targeted verification only since the full mapping; latest change: `MainActivity.onProgress` hides the backup Cancel button while `service.backup.finalizing` is true and localized `backup_finalizing` strings added)
 
 ## Responsibilities
 
@@ -47,7 +47,7 @@ Only a fresh creation with no saved state and no `FLAG_ACTIVITY_LAUNCHED_FROM_HI
 
 The activity assigns `TerminalLayout`, updates the banners and initial bar, disables decor fitting, installs the root and observes the import model. Status initially reads “Starting…”. Each `onStart` checks for a theme change (returning early to recreate before binding, with `bound` guarding `unbindService` in `onStop`), applies `Settings.fillWide`, `Settings.englishKeyboard` (to both `VtView` and `SearchBarView`) and `Settings.showTabList`, starts the foreground service and binds with `BIND_AUTO_CREATE`. A live settings change (including split-screen) applies the same display and input preferences and recreates on theme change.
 
-On connection it takes the service from `LocalBinder` and registers the listener. A nonzero machine or recorded start error replays `onMachineReady`, otherwise available progress replays `onProgress`. It then tries `onNotice`. Progress and start failure hide the terminal view and display status. Success reveals the terminal and selects a session. An unlocked activity takes a queued notice and shows a protected dialog.
+On connection it takes the service from `LocalBinder` and registers the listener. A nonzero machine or recorded start error replays `onMachineReady`, otherwise available progress replays `onProgress`. It then tries `onNotice`. Progress and start failure hide the terminal view and display status. Success reveals the terminal and selects a session. An unlocked activity takes a queued `Notice` and shows a long toast when `toast` is true or a protected dialog otherwise.
 
 Resume refreshes the permission banners and posts a clipboard retry so the lifecycle can reach `RESUMED`. Pause closes the title list. A privacy-mode pause also cancels the activity toast and denies an open clipboard question. Stop denies an open clipboard question, unregisters, unbinds and clears the service reference. Local selection and attachment survive stop. Destroy dismisses the import dialog with its dismiss listener removed and calls `layout.screen.attach(null)`.
 
@@ -132,7 +132,7 @@ The Ctrl shortcuts reject Alt and Meta. `Settings.volumeKeysSwitchTabs` defaults
 
 ### Window layout and IME animation
 
-The vertical root (using `terminalBackground()`) holds a top frame for the tab and search bars, then a weighted overlay frame. Its first child stacks the notification banner, battery banner, local-network banner, weighted terminal body and extra keys in that order. The body layers `VtView`, centered status text and a top-aligned `ProgressLine` of height `line()`. The overlay's second child is the full-size `TabListView`. List rows thus cover banners, terminal and keys.
+The vertical root (using `terminalBackground()`) holds a top frame for the tab and search bars, then a weighted overlay frame. Its first child stacks the notification banner, battery banner, local-network banner, weighted terminal body and extra keys in that order. The body layers `VtView`, a centered status container (`TextView`, optional `LinearProgressIndicator` and `Cancel` `MaterialButton` shown by `showStatus` while `service.backup` is active and neither `cancelled` nor `finalizing`) and a top-aligned `ProgressLine` of height `line()`. The overlay's second child is the full-size `TabListView`. List rows thus cover banners, terminal and keys.
 
 With decor fitting disabled, a root insets listener obtains the combined system-bar, display-cutout and IME insets, takes the larger of that bottom inset and `mandatorySystemGestures().bottom` (keeping top gesture padding from shifting the tab bar), pads all four sides and consumes the insets. Side padding matters for a landscape cutout, and the bottom mandatory-gesture floor keeps the extra keys clear of the home/recents swipe strip when the IME is hidden. `clipToPadding = false` lets keys draw into the root's bottom padding. Both the overlay frame and the content column set `clipChildren = false` so the keys can cross their bottom edges during animation.
 
